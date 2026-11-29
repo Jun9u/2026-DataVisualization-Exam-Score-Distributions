@@ -25,11 +25,11 @@ def main():
         assert r["시트"] == "국수"
         groups[y, r["과목"]].append(r)
     assert set(groups) == set(grades) == {
-        (y, subject) for y in (2021, 2022, 2023, 2025)
+        (y, subject) for y in range(2021, 2026)
         for subject in ("국어", "수학")
     }
-    assert set(sources) == {2021, 2022, 2023, 2025}
-    assert len(rows) == 750
+    assert set(sources) == set(range(2021, 2026))
+    assert len(rows) == 927
     for (y, subject), rs in groups.items():
         rs.sort(key=lambda r: int(r["표준점수"]), reverse=True)
         scores = [int(r["표준점수"]) for r in rs]
@@ -56,7 +56,7 @@ def main():
             n = sum(int(r["인원"]) for r in rs if lo <= int(r["표준점수"]) < hi)
             assert n == int(g["공표인원"]) == int(g["도수_합산인원"])
         assert sum(int(g["공표인원"]) for g in gs) == total
-    print("OK: 750 CSAT standard-score rows, 8 distributions, 72 grade checks")
+    print("OK: 927 CSAT standard-score rows, 10 distributions, 90 grade checks")
 
 
 if __name__ == "__main__":
