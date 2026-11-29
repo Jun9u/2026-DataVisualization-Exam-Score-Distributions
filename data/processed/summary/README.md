@@ -63,6 +63,19 @@
 | [toeic_annual.csv](toeic_annual.csv) | 한국TOEIC위원회 공식 성적 발표 및 연도별 출처 |
 | [dietitian.csv](dietitian.csv) | 한국보건의료인국가시험원 분석 보고서 URL·쪽수 |
 
-전문자격 208행, TOEIC 10행, 영양사 10행이다. 저장소 루트에서 `python src/preprocess/check_summary.py`를 실행하면 중복, 값 범위, 출처 연결, 과락률 계산을 검산한다. 원문에서 정제표를 만드는 전체 추출 코드는 기존 보존 자료에 있으며, 공개 저장소에는 원문과 전체 추출 코드가 포함되어 있지 않다. 원첨부를 확보하지 못한 웹 본문 전사 자료는 원본 경로 대신 URL을 기록하고 해시는 비워 둔다.
+전문자격 208행, TOEIC 10행, 영양사 10행을 원자료의 표 또는 본문에서 재생성. 동적 웹 문서는 응답 전체 SHA-256과 분석 수치의 SHA-256을 별도 기록함. HTML 외형만 변경된 경우에도 선정값이 동일해야 허용. 관세사 2016년 4개 과목은 기존 행과 값이 같고 한 번씩만 수록됨.
 
 **검토할 부분:** 과목별 분모와 과락률 계산이 맞는지, 비교할 수 없는 연도·회차를 분리했는지, 평균과 표준편차만으로 점수분포를 추정하지 않는지.
+
+## 원자료 수집과 재생성
+
+저장소 루트에서 실행. 검증 환경 Python 3.12.14, Poppler pdftotext 25.03.0(별도 설치).
+
+```sh
+python -m pip install xlrd==2.0.1 olefile==0.47 lxml==6.1.1
+python src/preprocess/fetch_sources.py data/processed/summary/raw_sources.csv --allow-extracts
+python src/preprocess/rebuild_summary.py
+python src/preprocess/check_summary.py
+```
+
+[원자료 수집 목록](raw_sources.csv)에 출처·실제 수집 경로·확보일·검증일·SHA-256·재배포 처리를 기록. 다운로드는 `data/raw/`에 저장하고 배포 ZIP에서는 선택 파일만 추출한다. 다운로드만 다시 시험하려면 `--retry`와 `--log run.json`을 사용한다. 전처리 명령은 기본적으로 생성 결과를 커밋된 CSV와 바이트 비교하며, `--write`를 붙이면 정제표를 갱신한다.
