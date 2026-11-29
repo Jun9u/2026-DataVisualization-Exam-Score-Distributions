@@ -40,11 +40,11 @@ L1과 L2 모두 실제 분석 대상이다. L2에서는 과거보다 이례적�
 | 주택관리사보 1차 | 과목별 평균·과락률 | 2016–2025 | L1 |
 | 주택관리사보 2차 | 과목별 평균·과락률 | 2020–2025 | L2, 상대 선발 전환 이전 분리 |
 | TOEIC L&R | 공식 연간 환산점수 평균 | 2016–2025 | L1, 원점수와 구별 |
-| 영양사 | 220점 체계 평균·표준편차 | 2017–2025 (10회) | L2, 회차별 비교 |
+| 영양사 | 220점 체계 평균·표준편차 | 2017–2025 | L2, 제40–49회 비교 |
 
-공통 기간은 2020–2022년 대비 2023–2024년이다. 다섯 해가 모두 확보된 동일 체계의 지표에만 적용한다. 학력평가와 LEET 모두 공통 기간 비교 가능. 수능 국어·수학은 2020년이 개편 전이므로 2021–2022년과 2023–2025년을 비교한다. 국어·수학은 공식 응시자 수와 공표 등급별 인원 90개로 검증한 기관 재배포 원표를 사용한다. 표준점수의 분포 변화만 분석하며 원점수 상승으로 해석하지 않는다. 영양사는 회차별 공표값을 비교하고 회차의 표준편차를 연간 값으로 합치지 않는다.
+공통 기간은 2020–2022년 대비 2023–2024년이다. 다섯 해가 모두 확보된 동일 체계의 지표에만 적용한다. 수능 국어·수학은 2020년이 개편 전이므로 2021–2022년과 2023–2025년을 비교한다. 국어·수학은 공식 응시자 수와 공표 등급별 인원 90개로 검증한 기관 재배포 원표를 사용한다. 표준점수의 분포 변화만 분석하며 원점수 상승으로 해석하지 않는다. 영양사는 회차별 공표값을 비교하고 회차의 표준편차를 연간 값으로 합치지 않는다.
 
-관세사 1차 2018·2019년은 당시 보도와 전재표의 평균·과락률을 대조했으나 일부 과목별 분모·과락 인원은 원첨부 파일 대조가 남아 있다. 두 해를 포함한 범위의 기간 기준은 L1이지만, 제외하면 L2다. [출처 대조 기록](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/0c33d1ebcc32cb00dcaa18b3b810e7c32b9c3cac/data/processed/summary/recovered_sources.csv)을 참고하고 두 범위의 결과를 구분한다.
+관세사 1차 2018·2019년은 당시 보도와 전재표의 평균·과락률을 대조했으나 일부 과목별 분모·과락 인원은 원첨부 파일 대조가 남아 있다. 두 해를 포함한 범위의 기간 기준은 L1이지만, 제외하면 L2다. [출처 대조 기록](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/66e1dce092844d75880eab83e9bb2f149503a87d/data/processed/summary/recovered_sources.csv)을 참고하고 두 범위의 결과를 구분한다.
 
 ## 3. 미선정 자료
 
@@ -72,6 +72,6 @@ L1과 L2 모두 실제 분석 대상이다. L2에서는 과거보다 이례적�
 
 - [수능·회계사 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/6e852d35a3fc654454ec250c8ed8e0c56ad3e530/data/processed/primary/README.md) — [PR #4](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/4)
 - [학력평가·LEET 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/233d5d22748a950c33bd4287bdc3e4304a9a153f/data/processed/distributions/README.md) — [PR #2](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/2)
-- [전문자격·TOEIC·영양사 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/0c33d1ebcc32cb00dcaa18b3b810e7c32b9c3cac/data/processed/summary/README.md) — [PR #5](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/5)
+- [전문자격·TOEIC·영양사 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/66e1dce092844d75880eab83e9bb2f149503a87d/data/processed/summary/README.md) — [PR #5](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/5)
 
 출처 목록은 접근 실패 및 보류 자료도 포함한다. URL이 기록되어 있다는 사실만으로 원문 확보나 수치 검증이 완료되었다고 판단하지 않는다.
