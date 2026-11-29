@@ -4,11 +4,11 @@
 
 | 시험·과목 | 실제 사용 시행연도 | 분석 자료 |
 | --- | --- | --- |
-| 고3 7월 학력평가 영어·한국사 | 2017·2019·2020·2022–2025 | 절대평가 등급별 인원 |
-| LEET 언어이해·추리논증 | 2019·2020·2022–2025 | 표준점수 5점 구간별 인원 |
+| 고3 7월 학력평가 영어·한국사 | 2017–2025 | 절대평가 등급별 인원 |
+| LEET 언어이해·추리논증 | 2019–2025 | 표준점수 5점 구간별 인원 |
 | LEET(별도) | 2018 | 이전 점수체계의 분포 |
 
-두 시험 모두 현재 L2로 분석한다. 학력평가는 2018·2021년, LEET는 2021년 원표를 현재 정제 자료에서 확인하지 못해 제외했다. 2021년이 빠져 있으므로 2020–2022년과 2023–2024년의 공통 기간 비교 대신 실제 확보한 연도로 비교한다.
+학력평가는 과거 6개년·최근 3개년 및 과거 연속 전년차 5쌍으로 L1. LEET는 2019년 체계에서 과거 4개년·최근 3개년 및 과거 연속 전년차 3쌍으로 L2. 두 시험 모두 2020–2022년과 2023–2024년을 비교할 수 있다.
 
 ## 2. 학력평가 — [july_grades.csv](july_grades.csv)
 
@@ -45,10 +45,25 @@
 | 파일 | 내용 |
 | --- | --- |
 | [july_sources.csv](july_sources.csv) | 인천교육청 학력평가 통계자료와 파일 해시 |
-| [leet_sources.csv](leet_sources.csv) | 법학전문대학원협의회 채점 통계 PDF와 파일 해시 |
+| [leet_sources.csv](leet_sources.csv) | 법학전문대학원협의회 채점 통계 PDF·배포 HWP와 파일 해시 |
 
 2024년 학력평가는 서울교육청의 연간 통계 ZIP 안에 있는 인천교육청 XLS를 사용한다. 기존 보존 XLS와 해시가 일치하며, 응시자수 시트 7행과 등급구분점수 시트 24–41행에서 영어 283,981명·한국사 284,689명을 대조했다.
 
-학력평가 126행(14개 분포), LEET 223행(2018년 별도 포함 14개 분포)을 수록했다. 저장소 루트에서 `python src/preprocess/check_distributions.py`를 실행하면 등급·구간·분모·인원 합과 출처 연결을 검산한다. 원자료 추출 코드는 기존 보존 자료의 `code/educational.py`, `code/supplement.py`, `code/rebuild.py`에 있으며, 공개 저장소에는 전체 추출 코드와 원문이 포함되어 있지 않다.
+학력평가 162행·18개 분포, LEET 253행·16개 분포를 검산함. 2021년 시행 LEET는 HWP 언어이해·추리논증 표(문서 순서 5·6)의 30개 구간으로 각각 12,595명과 12,571명. 학력평가 2018년·2021년의 영어/한국사는 각각 424,813/425,684명과 299,720/300,334명. [첨부 대조 기록](attachment_checks.csv)에 파일별 해시와 대조 범위를 기록함.
 
 **검토할 부분:** 같은 학년·월의 시험만 사용했는지, LEET의 2018년을 분리했는지, 표준점수 변화와 원점수 변화를 혼동하지 않는지.
+
+## 원자료 수집과 재생성
+
+저장소 루트에서 실행. 검증 환경 Python 3.12.14, Poppler pdftotext 25.03.0(별도 설치).
+
+```sh
+python -m pip install openpyxl==3.1.5 xlrd==2.0.1 pyhwp==0.1b15 lxml==6.1.1
+python src/preprocess/fetch_sources.py data/processed/distributions/raw_sources.csv --allow-extracts
+python src/preprocess/rebuild_distributions.py
+python src/preprocess/check_distributions.py
+```
+
+[원자료 수집 목록](raw_sources.csv)에 출처·실제 수집 경로·확보일·검증일·SHA-256·재배포 처리를 기록. 다운로드는 `data/raw/`에 저장하고 배포 ZIP에서는 선택 파일만 추출한다. 다운로드만 다시 시험하려면 `--retry`와 `--log run.json`을 사용한다. 전처리 명령은 기본적으로 생성 결과를 커밋된 CSV와 바이트 비교하며, `--write`를 붙이면 정제표를 갱신한다.
+
+첨부 원본 보유 시 `python src/preprocess/check_attachments.py data/processed/distributions/attachment_checks.csv 첨부폴더`로 다운로드 파일과 대조한다.
