@@ -23,16 +23,16 @@ L1과 L2 모두 실제 분석 대상이다. L2에서는 과거보다 이례적�
 
 ## 2. 분석 대상
 
-88개 조사 항목에서 13개 항목(9개 시험·평가군)을 선정했다. 425개 검토 행 중 L1 45행, L2 12행을 선정했으며, L3 62행·P 289행·X 17행은 전후 비교에서 제외한다. 검토 행에는 여러 과목을 묶은 경우가 있어 독립적인 지표 또는 시험의 수와는 다르다.
+88개 조사 항목에서 13개 항목(9개 시험·평가군)을 선정했다. 425개 검토 행 중 L1 46행, L2 11행을 선정했으며, L3 62행·P 289행·X 17행은 전후 비교에서 제외한다. 검토 행에는 여러 과목을 묶은 경우가 있어 독립적인 지표 또는 시험의 수와는 다르다.
 
 | 시험·차수 | 사용 지표 | 시행연도 | 수준 및 비교 조건 |
 | --- | --- | --- | --- |
 | 수능 영어 | 등급분포·90점 이상 비율 | 2017–2025 | L1, 절대평가 도입 이후 |
 | 수능 한국사 | 등급분포·40점 이상 비율 | 2016–2025 | L1 |
-| 수능 국어·수학 | 영역별 표준점수 분포 | 2021·2022·2023·2025 | L2, 2021년 공통+선택 체계 이후·2024 미확보 |
+| 수능 국어·수학 | 영역별 표준점수 분포 | 2021–2025 | L2, 공통+선택 체계 이후 |
 | 공인회계사 1차 | 10점 구간 분포·80점 이상 비율 | 2016–2024 | L1, 2025년 개편 후 별도 |
-| 고3 7월 학력평가 | 영어·한국사 등급분포 및 1등급 비율 | 2017·2019·2020·2022–2025 | L2, 2018·2021 미반영 |
-| LEET | 언어이해·추리논증 표준점수 분포 | 2019·2020·2022–2025 | L2, 2021 미반영·2018 구체계 분리 |
+| 고3 7월 학력평가 | 영어·한국사 등급분포 및 1등급 비율 | 2017–2025 | L1, 같은 학년·월·과목 |
+| LEET | 언어이해·추리논증 표준점수 분포 | 2019–2025 | L2, 2018 구체계 분리 |
 | 세무사 1차 | 과목별 평균·과락률 | 2017–2025 | L1, 상법 과락률만 2019 제외·L2 |
 | 세무사 2차 | 과목별 평균·과락률 | 2016–2025 | L1, 과목별 응시자 기준 |
 | 관세사 1차 | 과목별 평균·과락률 | 2016–2025 | L1 기간 충족, 2018·2019 출처 한계 아래 참조 |
@@ -42,9 +42,9 @@ L1과 L2 모두 실제 분석 대상이다. L2에서는 과거보다 이례적�
 | TOEIC L&R | 공식 연간 환산점수 평균 | 2016–2025 | L1, 원점수와 구별 |
 | 영양사 | 220점 체계 평균·표준편차 | 2017–2025 (10회) | L2, 회차별 비교 |
 
-공통 기간은 2020–2022년 대비 2023–2024년이다. 다섯 해가 모두 확보된 동일 체계의 지표에만 적용한다. 학력평가·LEET는 2021년 자료가 빠져 있으며, 수능 국어·수학은 개편 전 자료와 2024년 자료를 제외하므로 각각 실제 확보 연도끼리 비교한다. 국어·수학은 공식 응시자 수와 공표 등급별 인원 72개로 검증한 기관 재배포 원표를 사용한다. 표준점수의 분포 변화만 분석하며 원점수 상승으로 해석하지 않는다. 영양사는 회차별 공표값을 비교하고 회차의 표준편차를 연간 값으로 합치지 않는다.
+공통 기간은 2020–2022년 대비 2023–2024년이다. 다섯 해가 모두 확보된 동일 체계의 지표에만 적용한다. 학력평가와 LEET 모두 공통 기간 비교 가능. 수능 국어·수학은 2020년이 개편 전이므로 2021–2022년과 2023–2025년을 비교한다. 국어·수학은 공식 응시자 수와 공표 등급별 인원 90개로 검증한 기관 재배포 원표를 사용한다. 표준점수의 분포 변화만 분석하며 원점수 상승으로 해석하지 않는다. 영양사는 회차별 공표값을 비교하고 회차의 표준편차를 연간 값으로 합치지 않는다.
 
-관세사 1차 2018·2019년은 당시 보도와 전재표의 평균·과락률을 대조했으나 일부 과목별 분모·과락 인원은 원첨부 파일 대조가 남아 있다. 두 해를 포함한 범위의 기간 기준은 L1이지만, 제외하면 L2다. [출처 대조 기록](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/8e24d26547c69a5cd2948c0e6524ceeea520b2c0/data/processed/summary/recovered_sources.csv)을 참고하고 두 범위의 결과를 구분한다.
+관세사 1차 2018·2019년은 당시 보도와 전재표의 평균·과락률을 대조했으나 일부 과목별 분모·과락 인원은 원첨부 파일 대조가 남아 있다. 두 해를 포함한 범위의 기간 기준은 L1이지만, 제외하면 L2다. [출처 대조 기록](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/0c33d1ebcc32cb00dcaa18b3b810e7c32b9c3cac/data/processed/summary/recovered_sources.csv)을 참고하고 두 범위의 결과를 구분한다.
 
 ## 3. 미선정 자료
 
@@ -57,7 +57,7 @@ L1과 L2 모두 실제 분석 대상이다. L2에서는 과거보다 이례적�
 | 점수 체계나 집계 대상 비교 미확인 | KBS한국어, 간호사 등 일부 보건의료 시험, 해외 어학시험 |
 | 성적 지표 부족 | 합격률·합격선만 확인된 지방직·경찰·소방·기술 및 데이터 자격시험 |
 
-수능 국어·수학은 선택형 시험 체계 이전의 자료를 연결하지 않는다. 2024년 시행 표준점수 도수분포는 [교육부 게시글](https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=101848&lev=0&m=020402)의 첨부파일을 확인했으나 원표 미확보로 제외한다. 탐구는 과목별 검증 및 비교 조건이 확인되지 않아 선정하지 않는다.
+수능 국어·수학은 선택형 시험 체계 이전의 자료를 연결하지 않는다. 탐구는 과목별 검증 및 비교 조건이 확인되지 않아 선정하지 않는다.
 
 ## 4. 출처 및 상세 검토
 
@@ -70,8 +70,8 @@ L1과 L2 모두 실제 분석 대상이다. L2에서는 과거보다 이례적�
 
 선정 자료의 정제 방법과 구체적 출처는 각 데이터 문서에 기록한다.
 
-- [수능·회계사 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/f961b92eb5f72eb989beeca44df936989f6060ad/data/processed/primary/README.md) — [PR #4](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/4)
-- [학력평가·LEET 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/ff875fbce956c362f61272c782c1e8abc802671b/data/processed/distributions/README.md) — [PR #2](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/2)
-- [전문자격·TOEIC·영양사 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/8e24d26547c69a5cd2948c0e6524ceeea520b2c0/data/processed/summary/README.md) — [PR #5](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/5)
+- [수능·회계사 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/6e852d35a3fc654454ec250c8ed8e0c56ad3e530/data/processed/primary/README.md) — [PR #4](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/4)
+- [학력평가·LEET 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/233d5d22748a950c33bd4287bdc3e4304a9a153f/data/processed/distributions/README.md) — [PR #2](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/2)
+- [전문자격·TOEIC·영양사 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/0c33d1ebcc32cb00dcaa18b3b810e7c32b9c3cac/data/processed/summary/README.md) — [PR #5](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/5)
 
 출처 목록은 접근 실패 및 보류 자료도 포함한다. URL이 기록되어 있다는 사실만으로 원문 확보나 수치 검증이 완료되었다고 판단하지 않는다.
