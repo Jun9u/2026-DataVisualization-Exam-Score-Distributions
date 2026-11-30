@@ -218,7 +218,7 @@ function synthesis(d){
   for(let j=0;j<=lim;j++)b+=t(xx(j),y+17,j+"배",13,{a:"middle",c:C.muted});
   b+=t(xx(1),y+41,"과거 일반적 연간 변동과 같은 크기",12,{a:"middle",c:C.muted});
   b+=t(36,y+73,`33개 중 ${a.filter(r=>r.ratio>1).length}개가 1배 초과. 그러나 가설과 같은 방향 ${a.filter(r=>r.dir===1).length}개 중 방향이 유지된 지표는 ${a.filter(r=>r.dir===1&&r.robust).length}개.`,16,{b:true});
-  return svg(y+163,"성적 상승은 얼마나 컸고, 얼마나 일관됐나?","중심 지표 33개 · 확보 전체 기간 전후 평균 차이와 과거 변동성 비교",b,"출처: results/stability/recent_changes.csv",["한 점은 한 지표. 세로 위치는 겹침 방지용으로 수치 의미 없음. 사각형은 비교 기간 변경과 관측 하나 제외 모두에서 방향 유지.","배율은 서로 다른 단위의 상대적 크기를 비교하는 기술적 지표이며 1배는 유의성 기준이 아님.","중첩된 점수 기준을 포함하므로 독립 시험 수·부정행위 증거의 수가 아님."]);
+  return svg(y+205,"가설 방향의 변화는 얼마나 크고 일관됐나?","중심 지표 33개 · 확보 전체 기간 전후 평균 차이와 과거 변동성 비교",b,"출처: results/stability/recent_changes.csv",["한 점은 한 지표. 세로 위치는 겹침 방지용으로 수치 의미 없음. 사각형은 비교 기간 변경과 관측 하나 제외 모두에서 방향 유지.","배율은 서로 다른 단위의 상대적 크기를 비교하는 기술적 지표이며 1배는 유의성 기준이 아님.","중첩된 점수 기준을 포함하므로 독립 시험 수·부정행위 증거의 수가 아님."]);
 }
 
 function tvdData(d){
@@ -284,7 +284,7 @@ function matchedFigure(d){
     let lx=x+15;counts.forEach((v,j)=>{const bw=(w-30)*v/a.length;b+=rect(lx,y+96,bw,25,palette[j]);if(bw>21)b+=t(lx+bw/2,y+113,v,13,{a:"middle",b:true,c:j===1?"white":C.ink});lx+=bw;});
     b+=t(x+15,y+143,`상승 ${counts[0]} · 하락 ${counts[1]} · 유보 ${counts[2]} · 미초과 ${counts[3]}`,14,{b:true})+t(x+15,y+168,`과거 비교 가능 구간 ${Math.min(...a.map(r=>r.hist.length))}–${Math.max(...a.map(r=>r.hist.length))}개`,13,{c:C.muted});
   }
-  b+=t(36,352,"대표 사례: 3년 대 2년 비교",18,{b:true})+rect(556,340,15,14,C.bar)+t(580,352,"과거 같은 길이 비교의 최대 차이",14)+rect(870,340,15,14,C.recent)+t(894,352,"2023년 전후 차이",14);
+  b+=t(36,352,"대표 사례: 3년 대 2년 비교",18,{b:true})+rect(556,340,15,14,C.bar)+t(580,352,"과거 같은 길이 비교의 최대 차이",14)+rect(850,340,9,14,C.inc)+rect(859,340,9,14,C.dec)+t(876,352,"2023년 전후 차이",14);
   const spec=[["수능 본시험","영어","1등급"],["고3 7월 학력평가","영어","1등급"],["세무사 1차","세법학개론","평균"],["TOEIC L&R","국내 정기시험 연간","평균"]];
   spec.forEach(([ex,s,m],i)=>{
     const q=all.find(r=>r.pre===3&&match(r.q,ex,s,m));ok(q,"matched example");
