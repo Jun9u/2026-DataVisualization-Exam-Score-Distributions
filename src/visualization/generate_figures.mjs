@@ -16,7 +16,7 @@ const paths={
   "shape": "results/stability/distribution_stability.csv",
   "atvd": "results/distributions/annual_tvd.csv"
 };
-const C={"ink":"#253547","muted":"#586a7c","grid":"#e1e7ed","past":"#a0a9b4","recent":"#3e4b5a","light":"#f0f3f6","dec":"#326aab","inc":"#b88624","neutral":"#8795a3","bar":"#d8e2ea","white":"#ffffff","line":"#b8c4d0","partial":"#a8d0d3","none":"#edf0f3"};
+const C={"ink":"#253547","muted":"#586a7c","grid":"#e1e7ed","past":"#7e8b99","recent":"#3e4b5a","light":"#f0f3f6","dec":"#326aab","inc":"#b88624","neutral":"#8795a3","bar":"#d8e2ea","white":"#ffffff","line":"#b8c4d0","partial":"#a8d0d3","none":"#edf0f3"};
 const examOrder=["수능 본시험","수능 표준점수","공인회계사 1차","고3 7월 학력평가","LEET","세무사 1차","세무사 2차","관세사 1차","관세사 2차","주택관리사보 1차","주택관리사보 2차","TOEIC L&R","영양사"];
 function parse(s){s=s.replace(/^\uFEFF/,"");let a=[],r=[],v="",q=false;for(let i=0;i<s.length;i++){let c=s[i];if(c==='"'){if(q&&s[i+1]==='"'){v+='"';i++}else q=!q}else if(c===","&&!q){r.push(v);v=""}else if(c==="\n"&&!q){r.push(v.replace(/\r$/,""));a.push(r);r=[];v=""}else v+=c}if(v||r.length){r.push(v);a.push(r)}const h=a.shift();if(q||a.some(r=>r.length!==h.length))throw Error("CSV shape");return a.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])))}
 
@@ -40,7 +40,7 @@ function dot(x,y,r,c,stroke="none",sw=1){return `<circle cx="${n(x)}" cy="${n(y)
 
 function luminance(color){let a=color.replace(/^#/,"");if(a.length===3)a=a.split("").map(x=>x+x).join("");const v=[0,2,4].map(i=>parseInt(a.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]}
 
-function inkOn(color){return luminance(color)>.179?"#101820":"white"}
+function inkOn(color){const L=luminance(color),D=luminance("#101820");return (L+.05)/(D+.05)>=1.05/(L+.05)?"#101820":"white"}
 
 function textInk(color){return color===C.inc?"#79560c":color===C.neutral?"#506274":color===C.past?"#566575":color}
 
@@ -461,10 +461,10 @@ function actualDistributionFigure(d){
   let b=l(36,112,86,112,C.past,3,"6 4")+dot(61,112,4,C.past)+t(100,117,"과거 2020–2022년",17,{b:true})+l(330,112,380,112,C.recent,3.5)+dot(355,112,4,C.recent)+t(394,117,"최근 2023–2024년",17,{b:true})+t(1164,117,"각 연도 비율에 동일 가중치 적용",15,{a:"end",c:C.muted});
   b+=t(36,155,"구간별 응시자 비율 (%)",20,{b:true})+t(610,155,"낮은 점수대부터 누적한 비율 (%)",20,{b:true});
   for(let i=0;i<a.length;i++){
-    const q=a[i],y=174+i*275;
+    const q=a[i],y=174+i*297;
     for(let j=0;j<2;j++){
       const x=36+j*574,px=x+67,py=y+60,pw=461,ph=155,hi=j===0?max:100,xx=k=>px+pw*(k+.5)/q.values.length,yy=v=>py+ph*(1-v/hi),fields=j===0?["past","recent"]:["cumPast","cumRecent"];
-      b+=rect(x,y,554,255,C.white,C.grid,6)+t(x+15,y+26,short(q.r["시험"])+" "+q.r["과목"],18,{b:true});
+      b+=rect(x,y,554,278,C.white,C.grid,6)+t(x+15,y+26,short(q.r["시험"])+" "+q.r["과목"],18,{b:true});
       const ticks=j===0?Array.from({length:max/10+1},(_,k)=>k*10):[0,25,50,75,100];
       for(let v of ticks)b+=l(px,yy(v),px+pw,yy(v))+t(px-8,yy(v)+5,String(v),14,{a:"end",c:C.muted});
       for(let z=0;z<2;z++){
@@ -475,10 +475,10 @@ function actualDistributionFigure(d){
         }
       }
       q.values.forEach((v,k)=>b+=t(xx(k),py+ph+22,v.axis,13,{a:"middle",c:C.muted}));
-      b+=t(x+16,y+246,q.grade?"등급 (9등급 → 1등급)":"점수 구간 하한 (0 → 90점 이상)",13,{c:C.muted});
+      b+=t(x+16,y+268,q.grade?"등급 (9등급 → 1등급)":"점수 구간 하한 (0 → 90점 이상)",13,{c:C.muted});
     }
   }
-  return svg(1395,"실제 성적 분포는 어떻게 달라졌나?","중심 분포 4개 · 구간별 상대도수와 누적비율을 동일 비교 기간으로 표시",b,"출처: results/distributions/period_bins.csv · results/stability/distribution_stability.csv",["왼쪽: 공식 구간별 응시자 비율. 오른쪽: 낮은 점수대부터 해당 구간까지 누적한 비율. 누적의 마지막 점은 100%.","선은 구간 순서를 읽기 위한 연결선이며 구간 내부의 개인별 원점수나 연속밀도를 추정하지 않음.","구간별 비율과 누적비율의 세로축은 각 열에서 통일함. 회색 계열은 과거·최근 구분이며 성적 방향을 뜻하지 않음."]);
+  return svg(1485,"실제 성적 분포는 어떻게 달라졌나?","중심 분포 4개 · 구간별 상대도수와 누적비율을 동일 비교 기간으로 표시",b,"출처: results/distributions/period_bins.csv · results/stability/distribution_stability.csv",["왼쪽: 공식 구간별 응시자 비율. 오른쪽: 낮은 점수대부터 해당 구간까지 누적한 비율. 누적의 마지막 점은 100%.","선은 구간 순서를 읽기 위한 연결선이며 구간 내부의 개인별 원점수나 연속밀도를 추정하지 않음.","구간별 비율과 누적비율의 세로축은 각 열에서 통일함. 회색 계열은 과거·최근 구분이며 성적 방향을 뜻하지 않음."]);
 }
 
 function newFigures(d){
