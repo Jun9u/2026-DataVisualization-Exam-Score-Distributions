@@ -13,7 +13,8 @@ const paths={
   "sh": "results/summary/history.csv",
   "diet": "results/summary/dietitian_rounds.csv",
   "rec": "results/stability/recent_changes.csv",
-  "shape": "results/stability/distribution_stability.csv"
+  "shape": "results/stability/distribution_stability.csv",
+  "atvd": "results/distributions/annual_tvd.csv"
 };
 const C={"ink":"#253547","muted":"#586a7c","grid":"#e1e7ed","past":"#a0a9b4","recent":"#3e4b5a","light":"#f0f3f6","dec":"#326aab","inc":"#b88624","neutral":"#8795a3","bar":"#d8e2ea","white":"#ffffff","line":"#b8c4d0","partial":"#a8d0d3","none":"#edf0f3"};
 const examOrder=["수능 본시험","수능 표준점수","공인회계사 1차","고3 7월 학력평가","LEET","세무사 1차","세무사 2차","관세사 1차","관세사 2차","주택관리사보 1차","주택관리사보 2차","TOEIC L&R","영양사"];
@@ -173,6 +174,246 @@ out["appendix/02_annual_distributions.svg"]=trends(d,choose(d,[["수능 본시�
 out["appendix/03_annual_summary.svg"]=trends(d,choose(d,[["세무사 2차","회계학1부","평균"],["관세사 2차","무역실무","평균"],["주택관리사보 1차","회계원리","평균"],["주택관리사보 2차","공동주택관리실무","평균"],["영양사","전체","평균"],["영양사","전체","표준편차"]],false),"나머지 평균 점수와 성적 산포의 연도별 변화","보조 분석 대표 지표 · 영양사는 시행연도별 관측 점");
 out["appendix/11_history.svg"]=history(d,[[[["dh","수능 본시험","한국사","1등급"],["dh","공인회계사 1차","회계학","80점 이상"],["sh","세무사 1차","세법학개론","과락률"]],"비율 변화","%p"],[[["sh","세무사 2차","회계학1부","평균"],["sh","관세사 2차","무역실무","평균"],["sh","주택관리사보 1차","회계원리","평균"]],"평균 점수 변화","점"]],false);
 out["appendix/12_standard_distribution.svg"]=standard(d);for(let [p,s] of Object.entries(out))ok(s.startsWith("<svg")&&s.endsWith("</svg>\n")&&!/NaN|undefined|Infinity/.test(s),"SVG "+p);return out}
+function robust(r){return r["비교기간방향유지"]==="유지"&&r["관측하나제외방향유지"]==="유지"}
+
+function observedDirection(r,v=+r["차이"]){return Math.sign(v)*scoreDirection(r)}
+
+function ratioData(d){
+  const a=d.rec.filter(primary).map(r=>{
+    const q=+r["과거중앙변동대비"];
+    ok(r["차이"]!==""&&r["과거중앙변동대비"]!==""&&Number.isFinite(q)&&q>=0,"ratio "+key(r));
+    return {r,ratio:q,dir:observedDirection(r),robust:robust(r)};
+  });
+  ok(a.length===33,"center ratio count");return a;
+}
+
+function synthesis(d){
+  const a=ratioData(d),groups=[{dir:1,label:"가설과 같은 방향",color:C.inc},{dir:-1,label:"가설과 반대 방향",color:C.dec},{dir:0,label:"방향 판단 유보",color:C.neutral}];
+  let b="";
+  groups.forEach((g,i)=>{
+    const rows=a.filter(r=>r.dir===g.dir),x=36+i*382,w=364;
+    b+=rect(x,100,w,100,"#f5f7f9","none",6)+t(x+16,126,g.label,16,{b:true,c:g.color})+t(x+16,161,rows.length+"개",30,{b:true,c:g.color});
+    const message=g.dir===0?"중위권 등 방향 판단 불가":`기간·관측 제외에도 방향 유지 ${rows.filter(r=>r.robust).length}/${rows.length}개`;
+    b+=t(x+16,185,message,13,{c:C.muted});
+  });
+  const px=278,pw=850,lim=Math.max(5,Math.ceil(Math.max(...a.map(r=>r.ratio)))),xx=v=>px+v/lim*pw;
+  b+=dot(44,228,5.5,C.neutral)+t(57,233,"방향 변경 가능",14)+rect(235,222,12,12,C.neutral)+t(255,233,"두 민감도 조건에서 방향 유지",14)+dot(566,228,5.5,C.white,C.neutral,1.5)+t(580,233,"방향 유보",14);
+  b+=t(px,264,"전후 평균 차이의 크기 / 과거 연간 절대변동 중앙값 (배)",16,{b:true});
+  let y=298;
+  for(const g of groups){
+    const rows=a.filter(r=>r.dir===g.dir).sort((a,b)=>a.ratio-b.ratio);
+    const slots=[];
+    let points=rows.map(r=>{const x=xx(r.ratio);let lane=0;while(slots[lane]!==undefined&&x-slots[lane]<16)lane++;slots[lane]=x;return {...r,x,lane}});
+    const h=Math.max(80,slots.length*19+32);
+    b+=rect(36,y,1128,h,"#f5f7f9","none",5)+t(49,y+28,g.label,16,{b:true,c:g.color})+t(49,y+51,rows.length+"개",14,{c:C.muted});
+    for(let j=0;j<=lim;j++)b+=l(xx(j),y+6,xx(j),y+h-6,j===1?C.ink:C.grid,j===1?1.5:1,j===1?"5 4":"");
+    for(const p of points){
+      const yy=y+19+p.lane*19;
+      if(g.dir===0)b+=dot(p.x,yy,6,C.white,g.color,1.6);
+      else if(p.robust)b+=rect(p.x-5.5,yy-5.5,11,11,g.color,"none",1);
+      else b+=dot(p.x,yy,5.7,g.color,C.white,.7);
+    }
+    y+=h+9;
+  }
+  for(let j=0;j<=lim;j++)b+=t(xx(j),y+17,j+"배",13,{a:"middle",c:C.muted});
+  b+=t(xx(1),y+41,"과거 일반적 연간 변동과 같은 크기",12,{a:"middle",c:C.muted});
+  b+=t(36,y+73,`33개 중 ${a.filter(r=>r.ratio>1).length}개가 1배 초과. 그러나 가설과 같은 방향 ${a.filter(r=>r.dir===1).length}개 중 방향이 유지된 지표는 ${a.filter(r=>r.dir===1&&r.robust).length}개.`,16,{b:true});
+  return svg(y+163,"성적 상승은 얼마나 컸고, 얼마나 일관됐나?","중심 지표 33개 · 확보 전체 기간 전후 평균 차이와 과거 변동성 비교",b,"출처: results/stability/recent_changes.csv",["한 점은 한 지표. 세로 위치는 겹침 방지용으로 수치 의미 없음. 사각형은 비교 기간 변경과 관측 하나 제외 모두에서 방향 유지.","배율은 서로 다른 단위의 상대적 크기를 비교하는 기술적 지표이며 1배는 유의성 기준이 아님.","중첩된 점수 기준을 포함하므로 독립 시험 수·부정행위 증거의 수가 아님."]);
+}
+
+function tvdData(d){
+  return d.shape.filter(primary).map(r=>{
+    const a=d.atvd.filter(x=>x["시험"]===r["시험"]&&x["과목"]===r["과목"]&&x["구간체계"]===r["구간체계"]&&x["수준"]==="L1");
+    const past=a.filter(x=>+x["시행연도"]<=2022),recent=a.filter(x=>+x["시행연도"]>=2023).map(x=>({year:+x["시행연도"],value:+x["TVD_pp"]})).sort((a,b)=>a.year-b.year);
+    const max=Math.max(...past.map(x=>+x["TVD_pp"]));
+    ok(past.length>=4&&recent.length>=2&&Math.abs(max-+r["연간TVD최대_pp"])<.000001,"TVD peak");
+    return {r,max,recent};
+  });
+}
+
+function tvdFigure(d){
+  const a=tvdData(d);
+  const count=a.filter(q=>q.recent.some(v=>v.value>q.max+1e-8)).length;
+  let b=rect(36,99,1128,52,"#f3f6f8","none",5)+t(52,131,`중심 분포 ${a.length}개 중 ${count}개만 최근에 과거 최대 분포 변화량을 초과`,21,{b:true});
+  b+=rect(36,169,15,14,C.bar)+t(59,181,"과거 최대",14)+rect(232,169,15,14,C.recent)+t(255,181,"최근 연간 분포 변화",14)+t(566,181,"* 과거 최대 초과 · TVD에는 성적 상승·하락 방향이 없음",14,{c:C.muted});
+  a.forEach((q,i)=>{
+    const x=36+i%2*574,y=205+Math.floor(i/2)*249,w=554,h=233,px=x+104,pw=w-198,py=y+78,scale=Math.max(q.max,...q.recent.map(v=>v.value))*1.12,xx=v=>px+pw*v/scale;
+    b+=rect(x,y,w,h,C.white,C.grid,6)+t(x+15,y+26,short(q.r["시험"])+" "+q.r["과목"],18,{b:true})+t(x+15,y+48,q.r["구간체계"]+" 구간 · "+(q.recent.some(v=>v.value>q.max)?"과거 최대 초과":"과거 최대 이내"),13,{b:true,c:C.muted});
+    b+=l(xx(q.max),py-15,xx(q.max),py+3*33+19,C.ink,1.4,"4 4")+t(x+15,py+4,"과거 최대",13,{b:true})+rect(px,py-10,xx(q.max)-px,18,C.bar,"none",2)+t(x+w-12,py+4,f(q.max)+"%p",13,{a:"end",b:true});
+    for(let j=0;j<3;j++){
+      const yr=2023+j,v=q.recent.find(v=>v.year===yr),yy=py+(j+1)*33;
+      b+=t(x+15,yy+4,yr+"년",13);
+      if(!v){b+=t(px,yy+4,"비교 제외",12,{c:C.muted});continue;}
+      const ex=v.value>q.max+1e-8;
+      b+=rect(px,yy-10,xx(v.value)-px,18,C.recent,ex?C.ink:"none",2)+t(x+w-12,yy+4,f(v.value)+"%p"+(ex?" *":""),13,{a:"end",b:ex});
+    }
+    b+=t(x+15,y+h-11,"막대는 같은 시험 안에서 비교",11,{c:C.muted});
+  });
+  return svg(806,"전체 성적분포도 과거보다 크게 바뀌었나?","TVD(총변동거리): 점수 구간별 비율 차이 절댓값 합의 절반",b,"출처: results/distributions/annual_tvd.csv · results/stability/distribution_stability.csv",["회색은 2022년까지 관측한 최대 전년 대비 TVD. 최근 막대는 각 연도의 전년 대비 TVD.","TVD가 클수록 분포 모양의 차이가 크며 성적의 상승·하락을 뜻하지 않음. 다른 구간 폭·시험의 절대 크기를 순위화하지 않음.","회계사 2025년은 시험체계 개편으로 비교 제외. 과거 최대 초과는 통계적 유의성 검정이 아님."]);
+}
+
+function matchedData(d){
+  const all=[];
+  for(const [pre,post] of [[3,2],[2,2]])for(const q of d.rec.filter(primary)){
+    const a=series(d,q),m=new Map(a.map(r=>[r.yr,r.v]));
+    function change(start){
+      const l=Array.from({length:pre},(_,i)=>m.get(start+i)),r=Array.from({length:post},(_,i)=>m.get(start+pre+i));
+      if(![...l,...r].every(Number.isFinite))return null;
+      return mean(r)-mean(l);
+    }
+    const hist=[];
+    for(let start=2016;start+pre+post-1<=2022;start++){
+      const v=change(start);if(v!==null)hist.push({start,end:start+pre+post-1,boundary:start+pre,value:v});
+    }
+    const actual=change(2023-pre);
+    ok(actual!==null&&hist.length>=2,"matched windows "+key(q));
+    const max=Math.max(...hist.map(r=>Math.abs(r.value)));
+    all.push({q,pre,post,hist,actual,max,over:Math.abs(actual)>max+1e-7,dir:observedDirection(q,actual)});
+  }
+  ok(all.length===66,"matched comparison count");
+  return all;
+}
+
+function matchedFigure(d){
+  const all=matchedData(d);let b=t(36,112,"2023년 경계와 과거의 가상 경계를 같은 길이로 비교",18,{b:true});
+  const palette=[C.inc,C.dec,C.neutral,"#e2e7ec"];
+  for(let i=0;i<2;i++){
+    const pre=i===0?3:2,a=all.filter(r=>r.pre===pre),over=a.filter(r=>r.over),counts=[over.filter(r=>r.dir===1).length,over.filter(r=>r.dir===-1).length,over.filter(r=>r.dir===0).length,a.length-over.length];
+    const x=36+i*574,w=554,y=130;
+    b+=rect(x,y,w,186,C.white,C.grid,6)+t(x+15,y+25,pre+"년 대 2년",18,{b:true})+t(x+15,y+50,(pre===3?"2020–2022년":"2021–2022년")+" vs 2023–2024년",14,{c:C.muted})+t(x+15,y+80,`과거 최대 초과 ${over.length} / ${a.length}개`,22,{b:true});
+    let lx=x+15;counts.forEach((v,j)=>{const bw=(w-30)*v/a.length;b+=rect(lx,y+96,bw,25,palette[j]);if(bw>21)b+=t(lx+bw/2,y+113,v,13,{a:"middle",b:true,c:j===1?"white":C.ink});lx+=bw;});
+    b+=t(x+15,y+143,`상승 ${counts[0]} · 하락 ${counts[1]} · 유보 ${counts[2]} · 미초과 ${counts[3]}`,14,{b:true})+t(x+15,y+168,`과거 비교 가능 구간 ${Math.min(...a.map(r=>r.hist.length))}–${Math.max(...a.map(r=>r.hist.length))}개`,13,{c:C.muted});
+  }
+  b+=t(36,352,"대표 사례: 3년 대 2년 비교",18,{b:true})+rect(556,340,15,14,C.bar)+t(580,352,"과거 같은 길이 비교의 최대 차이",14)+rect(870,340,15,14,C.recent)+t(894,352,"2023년 전후 차이",14);
+  const spec=[["수능 본시험","영어","1등급"],["고3 7월 학력평가","영어","1등급"],["세무사 1차","세법학개론","평균"],["TOEIC L&R","국내 정기시험 연간","평균"]];
+  spec.forEach(([ex,s,m],i)=>{
+    const q=all.find(r=>r.pre===3&&match(r.q,ex,s,m));ok(q,"matched example");
+    const y=377+i*77,px=437,pw=542,lim=Math.max(q.max,Math.abs(q.actual),.01)*1.07,xx=v=>px+pw*v/lim;
+    const col=directionColor(q.q,q.actual),u=q.q["차이단위"];
+    b+=t(36,y+15,full(q.q),15,{b:true})+t(36,y+38,`과거 비교 ${q.hist.length}개 구간`,12,{c:C.muted});
+    b+=rect(px,y,xx(q.max)-px,19,C.bar,"none",2)+t(1164,y+15,f(q.max)+" "+u,14,{a:"end"});
+    b+=rect(px,y+25,xx(Math.abs(q.actual))-px,19,col,q.over?C.ink:"none",2)+t(1164,y+40,sign(q.actual)+" "+u+(q.over?" *":""),14,{a:"end",b:true,c:col});
+    b+=l(xx(q.max),y-4,xx(q.max),y+46,C.ink,1,"4 4");
+  });
+  return svg(790,"같은 길이로 비교해도 최근 성적 변화가 이례적인가?","과거 관측 구간 안에서 같은 방식으로 전후 평균 차이를 반복 계산",b,"출처: results/distributions/annual.csv · annual_bins.csv · results/summary/annual.csv",["회색: 과거 동일 길이 비교의 최대 절대차이. 색 막대: 실제 전후 차이의 크기, 숫자는 부호 유지. 별표는 과거 최대 초과.","각 비교는 2022년까지 연속 연도가 모두 있는 구간만 사용. 2025년은 길이를 맞추기 위해 제외.","과거 구간 수가 2–4개이고 서로 중첩됨. 탐색적 비교이며 가설 검정 또는 인과효과 추정이 아님."]);
+}
+
+function tailData(d){
+  const a=[];
+  for(const lo of d.rec.filter(r=>["7–9등급","40점 미만"].includes(r["지표"])&&r["과목"]!=="전과목 평균")){
+    const hi=d.rec.find(r=>match(r,lo["시험"],lo["과목"],lo["지표"]==="7–9등급"?"1–3등급":"80점 이상"));
+    ok(hi&&lo["과거시행연도"]===hi["과거시행연도"]&&lo["최근시행연도"]===hi["최근시행연도"],"tail pair "+key(lo));
+    const shape=d.shape.find(r=>r["시험"]===lo["시험"]&&r["과목"]===lo["과목"]&&r["구간체계"]===(lo["지표"]==="7–9등급"?"9등급":"10점"));
+    ok(shape,"tail shape");
+    a.push({lo,hi,shape,x:+lo["차이"],y:+hi["차이"],central:primary(shape),kind:lo["지표"]==="7–9등급"?"grade":"cpa"});
+  }
+  ok(a.length===9&&a.filter(r=>r.central).length===4,"tail count");return a;
+}
+
+function tailColor(q){return q.x<0&&q.y>0?C.inc:q.x>0&&q.y<0?C.dec:C.neutral}
+
+function tailPanel(a,x,y,kind){
+  const w=554,h=490,px=x+78,py=y+68,pw=420,ph=260,lim=Math.max(5,Math.ceil(Math.max(...a.flatMap(q=>[Math.abs(q.x),Math.abs(q.y)]))/5)*5);
+  const xx=v=>px+pw*(v+lim)/(2*lim),yy=v=>py+ph*(lim-v)/(2*lim);
+  let b=rect(x,y,w,h,C.white,C.grid,6)+t(x+15,y+25,kind==="grade"?"수능·학력평가":"공인회계사 1차",18,{b:true})+t(x+15,y+47,kind==="grade"?"하위 7–9등급 / 상위 1–3등급":"하위 40점 미만 / 상위 80점 이상",13,{c:C.muted});
+  b+=rect(px,py,pw/2,ph/2,"#f9f3e5")+rect(xx(0),yy(0),pw/2,ph/2,"#eaf1f8");
+  for(let v of [-lim,-lim/2,0,lim/2,lim]){
+    b+=l(xx(v),py,xx(v),py+ph,v===0?C.ink:C.grid,v===0?1.5:1)+t(xx(v),py+ph+17,String(v),11,{a:"middle",c:C.muted});
+    b+=l(px,yy(v),px+pw,yy(v),v===0?C.ink:C.grid,v===0?1.5:1)+t(px-7,yy(v)+4,String(v),11,{a:"end",c:C.muted});
+  }
+  b+=t(px+8,py+17,"상위 증가·하위 감소",12,{b:true,c:C.inc})+t(px+pw-8,py+17,"양쪽 증가",12,{a:"end",c:C.muted})+t(px+8,py+ph-8,"양쪽 감소",12,{c:C.muted})+t(px+pw-8,py+ph-8,"상위 감소·하위 증가",12,{a:"end",b:true,c:C.dec});
+  b+=t(px+pw/2,py+ph+36,"하위권 비율 변화 (%p)",13,{a:"middle",b:true})+t(px,py-9,"상위권 비율 변화 (%p)",12,{b:true});
+  a.forEach((q,i)=>{
+    const X=xx(q.x),Y=yy(q.y);b+=dot(X,Y,9,tailColor(q),C.white,1.2)+t(X,Y+4,i+1,10,{a:"middle",b:true,c:"white"});
+    const label=kind==="grade"?short(q.lo["시험"])+" "+q.lo["과목"]:q.lo["과목"];
+    b+=dot(x+24,y+376+i*22,7,tailColor(q))+t(x+24,y+379+i*22,i+1,9,{a:"middle",c:"white",b:true})+t(x+37,y+380+i*22,label,13,{b:true})+t(x+w-14,y+380+i*22,`하위 ${sign(q.x)} / 상위 ${sign(q.y)} %p`,13,{a:"end"});
+  });
+  return b;
+}
+
+function tailsFigure(d,use){
+  const a=tailData(d).filter(r=>r.central===use),grade=a.filter(r=>r.kind==="grade"),cpa=a.filter(r=>r.kind==="cpa");
+  let b=rect(36,100,1128,48,"#f3f6f8","none",5)+t(52,130,`상·하위권이 모두 증가한 경우: ${a.filter(q=>q.x>0&&q.y>0).length}/${a.length}개 시험·과목`,19,{b:true});
+  b+=tailPanel(grade,36,167,"grade")+tailPanel(cpa,610,167,"cpa");
+  return svg(750,"상위권과 하위권 비중이 동시에 늘었나?",(use?"중심 분포 4개":"보조 분포 5개")+" · 확보 전체 과거와 최근 기간의 비율 차이",b,"출처: results/stability/recent_changes.csv · distribution_stability.csv",["각 점은 시험·과목의 두 비율 변화. 기존 중심 분포 분류에 따라 본문/부록을 나눔(개별 기준점의 안정성 판정과 별개).","황금색은 상위 증가·하위 감소, 파랑은 상위 감소·하위 증가, 양쪽 증가/감소는 회색.","상·하위권 동반 증가만으로 성적 양극화나 부정행위의 원인을 판단하지 않음."]);
+}
+
+function pairData(d){
+  const a=[];
+  for(const m of d.rec.filter(r=>r["지표"]==="평균")){
+    const f=d.rec.find(r=>match(r,m["시험"],m["과목"],"과락률"));
+    if(!f||m["과거시행연도"]!==f["과거시행연도"]||m["최근시행연도"]!==f["최근시행연도"])continue;
+    a.push({m,f,x:+m["차이"],y:+f["차이"],central:primary(m)&&primary(f)});
+  }
+  ok(a.length===22&&a.filter(r=>r.central).length===5,"paired count");
+  return a;
+}
+
+function pairColor(q){return q.x>0&&q.y<0?C.inc:q.x<0&&q.y>0?C.dec:C.neutral}
+
+function pairedFigure(d){
+  const a=pairData(d),lim=25,px=180,py=185,pw=800,ph=350,xx=v=>px+(v+10)/20*pw,yy=v=>py+(lim-v)/(2*lim)*ph;
+  ok(a.every(r=>Math.abs(r.x)<=10&&Math.abs(r.y)<=lim),"pair axis range");
+  let b=rect(36,100,1128,48,"#f3f6f8","none",5)+t(52,130,`22과목: 평균 하락·과락률 증가 ${a.filter(r=>r.x<0&&r.y>0).length}개 · 반대 ${a.filter(r=>r.x>0&&r.y<0).length}개 · 상충 ${a.filter(r=>r.x*r.y>=0).length}개`,19,{b:true});
+  b+=rect(px,py,pw/2,ph/2,"#eaf1f8")+rect(xx(0),yy(0),pw/2,ph/2,"#f9f3e5");
+  for(let v=-10;v<=10;v+=5)b+=l(xx(v),py,xx(v),py+ph,v===0?C.ink:C.grid,v===0?1.5:1)+t(xx(v),py+ph+21,v,12,{a:"middle",c:C.muted});
+  for(let v=-20;v<=20;v+=10)b+=l(px,yy(v),px+pw,yy(v),v===0?C.ink:C.grid,v===0?1.5:1)+t(px-10,yy(v)+4,v,12,{a:"end",c:C.muted});
+  b+=t(px,py-12,"과락률 변화 (%p)",14,{b:true})+t(px+pw/2,py+ph+43,"평균 점수 변화 (점)",15,{a:"middle",b:true});
+  b+=t(px+12,py+23,"평균 하락 · 과락률 증가",14,{b:true,c:C.dec})+t(px+pw-12,py+23,"상충",13,{a:"end",c:C.muted})+t(px+12,py+ph-12,"상충",13,{c:C.muted})+t(px+pw-12,py+ph-12,"평균 상승 · 과락률 감소",14,{a:"end",b:true,c:C.inc});
+  a.forEach(q=>{let X=xx(q.x),Y=yy(q.y),c=pairColor(q);b+=q.central?dot(X,Y,7.5,c,C.ink,1.4):dot(X,Y,5.5,C.white,c,1.8);});
+  b+=dot(36,597,7,C.dec,C.ink,1.2)+t(50,602,"두 지표 모두 중심",14)+dot(304,597,5.5,C.white,C.neutral,1.5)+t(317,602,"한쪽 이상 보조",14)+t(1164,602,"두 지표 모두 중심인 5과목은 모두 평균 하락·과락률 증가",14,{a:"end",b:true});
+  return svg(703,"평균 점수와 과락률은 함께 어떻게 변했나?","보조 다변량 분석 · 두 지표의 실제 비교 연도가 같은 과목만 사용",b,"출처: results/stability/recent_changes.csv",["가로축 평균 점수 변화, 세로축 과락률 변화. 과락률은 축을 반전하지 않음.","평균과 과락률은 같은 성적 분포에서 나온 연관 지표이며 두 개의 독립적인 증거로 합산할 수 없음."]);
+}
+
+function periodData(d){
+  const a=d.rec.filter(primary).map(q=>{
+    const vals=series(d,q),m=new Map(vals.map(r=>[r.yr,r.v]));
+    const old=[...m.keys()].filter(y=>y<=2022).sort((a,b)=>a-b);
+    const windows=[[[2020,2021,2022],[2023,2024]],[[2020,2021,2022],[2023,2024,2025]],[old,[2023,2024]],[old,[2023,2024,2025]]];
+    const result=windows.map(([l,r])=>[...l,...r].every(y=>m.has(y))?mean(r.map(y=>m.get(y)))-mean(l.map(y=>m.get(y))):null);
+    ok(result.some(v=>v!==null)&&Math.abs(result[result[3]===null?2:3]-+q["차이"])<.000002,"sensitivity full "+key(q));return {q,result};
+  });
+  return a;
+}
+
+function sensitivityFigure(d){
+  const a=periodData(d),x0=462,cw=158,rh=29;
+  let b=t(36,107,"색: 성적 방향 · 칸의 수치: 실제 차이(점 또는 %p) · 대시: 비교 불가",15,{c:C.muted});
+  ["공통·2024","공통·2025","전체·2024","전체·2025"].forEach((s,i)=>b+=t(x0+(i+.5)*cw,145,s,14,{a:"middle",b:true}));
+  b+=t(36,145,"시험 · 과목 · 지표",14,{b:true})+t(1164,145,"방향 유지",13,{a:"end",b:true});
+  a.forEach((r,i)=>{
+    const y=158+i*rh;b+=t(36,y+19,full(r.q),13,{b:i===0})+t(435,y+19,r.q["차이단위"],12,{a:"end",c:C.muted});
+    r.result.forEach((v,j)=>{
+      const color=v===null?"#eef1f4":directionColor(r.q,v),x=x0+j*cw;
+      b+=rect(x+2,y,cw-4,rh-3,color,"none",3);
+      b+=t(x+cw/2,y+18,v===null?"—":sign(v),13,{a:"middle",b:true,c:v===null?C.muted:color===C.dec?"white":C.ink});
+    });
+    b+=t(1164,y+19,scoreDirection(r.q)===0?"유보":robust(r.q)?"유지":"변경 가능",12,{a:"end",b:robust(r.q),c:C.muted});
+  });
+  return svg(158+a.length*rh+105,"비교 기간을 바꾸면 성적 변화의 방향도 바뀌나?","중심 지표 33개 · 고정 과거 2020–2022년 / 전체 확보 과거와 최근 2025년 포함 여부",b,"출처: results/distributions/annual.csv · annual_bins.csv · results/summary/annual.csv · results/stability/recent_changes.csv",["오른쪽의 유지 판정은 비교 기간 변경과 관측 하나 제외 모두에서 방향 유지. 중위권 등은 방향 유보.","회계사 2025년은 개편으로 비교 불가. 색은 가설 방향만 표현하며 인과 추론에 사용하지 않음."]);
+}
+
+function csvOutput(header,rows){
+  const quote=v=>{const s=v===null||v===undefined?"":String(v);return /[",\r\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s};
+  return [header,...rows].map(row=>row.map(quote).join(",")).join("\n")+"\n";
+}
+
+function newFigures(d){
+  return {"main/12_synthesis.svg":synthesis(d),"main/13_tvd_history.svg":tvdFigure(d),"main/14_matched_periods.svg":matchedFigure(d),"main/15_tails.svg":tailsFigure(d,true),"appendix/15_tails.svg":tailsFigure(d,false),"appendix/16_mean_failure_scatter.svg":pairedFigure(d),"appendix/17_period_sensitivity.svg":sensitivityFigure(d)};
+}
+
+function supportingTables(d){
+  const meta=r=>[r["시험"],r["과목"],r["지표"],r["차이단위"]];
+  return {
+    "support/relative_change.csv":csvOutput(["시험","과목","지표","차이단위","전후차이","과거중앙변동대비","성적방향","기간및관측제외방향유지"],ratioData(d).map(x=>[...meta(x.r),x.r["차이"],x.ratio,x.dir===1?"상승":x.dir===-1?"하락":"유보",x.dir===0?"유보":x.robust?"유지":"변경 가능"])),
+    "support/matched_periods.csv":csvOutput(["시험","과목","지표","차이단위","과거기간길이","최근기간길이","실제과거기간","실제최근기간","과거비교구간수","과거구간별변화","과거최대절대차이","실제전후차이","최대초과","성적방향"],matchedData(d).map(x=>[...meta(x.q),x.pre,x.post,`${2023-x.pre}–2022`,"2023–2024",x.hist.length,x.hist.map(r=>`${r.start}–${r.end}:${f(r.value,6)}`).join(" | "),f(x.max,6),f(x.actual,6),x.over?"초과":"이내",x.dir===1?"상승":x.dir===-1?"하락":"유보"])),
+    "support/tvd_history.csv":csvOutput(["시험","과목","구간체계","과거최대_TVD_pp","최근연도","연간TVD_pp","과거최대초과"],tvdData(d).flatMap(x=>x.recent.map(r=>[x.r["시험"],x.r["과목"],x.r["구간체계"],f(x.max,8),r.year,f(r.value,8),r.value>x.max?"초과":"이내"]))),
+    "support/tails.csv":csvOutput(["시험","과목","분포분류","하위지표","상위지표","과거관측","최근관측","하위차이_pp","상위차이_pp","하위지표판정","상위지표판정"],tailData(d).map(x=>[x.lo["시험"],x.lo["과목"],x.shape["판정"],x.lo["지표"],x.hi["지표"],x.lo["과거시행연도"],x.lo["최근시행연도"],x.x,x.y,x.lo["판정"],x.hi["판정"]])),
+    "support/mean_failure_pairs.csv":csvOutput(["시험","과목","과거관측","최근관측","평균차이_점","과락률차이_pp","평균판정","과락률판정"],pairData(d).map(x=>[x.m["시험"],x.m["과목"],x.m["과거시행연도"],x.m["최근시행연도"],x.x,x.y,x.m["판정"],x.f["판정"]])),
+    "support/period_sensitivity.csv":csvOutput(["시험","과목","지표","차이단위","공통2024","공통2025","전체과거2024","전체과거2025","비교기간방향유지","관측하나제외방향유지"],periodData(d).map(x=>[...meta(x.q),...x.result.map(v=>v===null?"":f(v,6)),x.q["비교기간방향유지"],x.q["관측하나제외방향유지"]]))
+  };
+}
+
 const D=Object.fromEntries(Object.entries(paths).map(([k,p])=>[k,parse(fs.readFileSync(path.join(ROOT,p),"utf8"))]));
-const figures=generate(D),out=path.join(ROOT,"results/figures");
-if(process.argv.includes("--check")){for(const [p,s] of Object.entries(figures))if(fs.readFileSync(path.join(out,p),"utf8")!==s)throw Error("Figure differs: "+p);console.log("Verified "+Object.keys(figures).length+" figures");}else{for(const [p,s] of Object.entries(figures)){const dest=path.join(out,p);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,s,"utf8");}console.log("Generated "+Object.keys(figures).length+" figures");}
+const figures={...generate(D),...newFigures(D),...supportingTables(D)},out=path.join(ROOT,"results/figures");
+if(process.argv.includes("--check")){for(const [p,s] of Object.entries(figures))if(fs.readFileSync(path.join(out,p),"utf8")!==s)throw Error("Figure differs: "+p);console.log("Verified "+Object.keys(figures).length+" generated SVG/CSV files");}else{for(const [p,s] of Object.entries(figures)){const dest=path.join(out,p);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,s,"utf8");}console.log("Generated "+Object.keys(figures).length+" SVG/CSV files");}
