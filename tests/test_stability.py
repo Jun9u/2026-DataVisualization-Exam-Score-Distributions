@@ -1,7 +1,7 @@
 """Check that stability selection uses only past observations."""
 import copy
 import unittest
-from src.analysis.analyze_stability import baseline, classify
+from src.analysis.analyze_stability import baseline, classify, year_seq, base_row, recent_row, BASE_HEADER, REC_HEADER
 
 def example(name, pre, post, level="L1"):
     return dict(exam="test", subject=name, metric="1등급", level=level, family="고정 기준 비율",
@@ -34,6 +34,18 @@ class StabilityTests(unittest.TestCase):
         fields = ("subject", "label", "peerSd", "peerVol", "relSd", "relVol")
         self.assertEqual([[r[k] for k in fields] for r in classify(orig)],
                          [[r[k] for k in fields] for r in classify(changed)])
+
+    def test_round_calendar_years(self):
+        r = dict(example("round", [20, 21], [25, 26], "L2"), exam="영양사",
+                 metric="평균", unit="점", scale=220, time="회차",
+                 obs={40: 20, 41: 21, 46: 23, 47: 25, 48: 26},
+                 years={40: 2017, 41: 2017, 46: 2022, 47: 2023, 48: 2024})
+        result = classify([r])[0]
+        self.assertEqual(year_seq(result, result["past"]), "2017 2017 2022")
+        self.assertEqual(dict(zip(BASE_HEADER, base_row(result)))["과거시행연도"], "2017 2017 2022")
+        self.assertEqual(dict(zip(REC_HEADER, recent_row(result)))["최근시행연도"], "2023 2024")
+        annual = self.fixtures()[0]
+        self.assertEqual(year_seq(annual, [2016, 2017]), "2016 2017")
 
     def test_gaps_are_not_yearly_differences(self):
         r = self.fixtures()[0]

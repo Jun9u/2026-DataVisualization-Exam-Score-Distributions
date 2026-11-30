@@ -5,6 +5,11 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import mean, median, pstdev
 
+if __package__:
+    from .exam_order import presentation_key
+else:
+    from exam_order import presentation_key
+
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "results"
 OUT = RESULTS / "stability"
@@ -27,9 +32,10 @@ def values(rows, index, field):
 
 def collect():
     series = []
-    def add(exam, subject, metric, level, family, unit, scale, obs, time="연도"):
+    def add(exam, subject, metric, level, family, unit, scale, obs, time="연도", years=None):
         series.append(dict(exam=exam, subject=subject, metric=metric, level=level, family=family,
-                           unit=unit, scale=scale, obs=obs, time=time, aggregate=subject=="전과목 평균"))
+                           unit=unit, scale=scale, obs=obs, time=time, years=years,
+                           aggregate=subject=="전과목 평균"))
     annual = [r for r in read("distributions", "annual") if r["수준"] != "별도"]
     for (exam, subject, metric), rs in group(annual, ("시험", "과목", "지표")).items():
         add(exam, subject, metric, rs[0]["수준"],
@@ -64,7 +70,8 @@ def collect():
             values(rs, "시행연도", "값"))
     for (metric,), rs in group(read("summary", "dietitian_rounds"), ("지표",)).items():
         add("영양사", "전체", metric, "L2", "회차별 " + metric, "점", 220,
-            values(rs, "회차", "값"), time="회차")
+            values(rs, "회차", "값"), time="회차",
+            years={int(r["회차"]): int(r["시행연도"]) for r in rs})
     assert len({(r["exam"], r["subject"], r["metric"]) for r in series}) == len(series)
     return series
 
@@ -110,7 +117,7 @@ def classify(series):
         else:
             label = "보조"
         r["label"] = label
-    return sorted(stats, key=lambda r: (r["exam"], r["subject"], r["metric"]))
+    return sorted(stats, key=lambda r: presentation_key(r["exam"], r["subject"], r["metric"]))
 
 def fmt(x):
     if not math.isfinite(x):
@@ -120,14 +127,21 @@ def fmt(x):
 def seq(xs):
     return " ".join(map(str, xs))
 
-BASE_HEADER = ["시험","과목","지표","수준","비교군","관측단위","값단위","척도범위","과거관측","관측수","연속쌍","과거평균","과거최소","과거최대","과거값표준편차","연속절대변동중앙값","연속절대변동최대","척도환산표준편차","척도환산중앙변동","비교군수","비교군표준편차중앙값","비교군연속변동중앙값","판정"]
-REC_HEADER = ["시험","과목","지표","수준","관측단위","과거관측","최근관측","과거평균","최근평균","최근최소","최근최대","차이","차이단위","최근각값","과거중앙값동방향관측수","비교기간방향유지","관측하나제외최소차","관측하나제외최대차","관측하나제외방향유지","과거중앙변동대비","판정"]
+
+def year_seq(r, observations):
+    """Calendar years in observation order; repeated years represent separate rounds."""
+    if r["time"] == "회차":
+        return seq(r["years"][x] for x in observations)
+    return seq(observations)
+
+BASE_HEADER = ["시험","과목","지표","수준","비교군","관측단위","값단위","척도범위","과거관측","과거시행연도","관측수","연속쌍","과거평균","과거최소","과거최대","과거값표준편차","연속절대변동중앙값","연속절대변동최대","척도환산표준편차","척도환산중앙변동","비교군수","비교군표준편차중앙값","비교군연속변동중앙값","판정"]
+REC_HEADER = ["시험","과목","지표","수준","관측단위","과거관측","과거시행연도","최근관측","최근시행연도","과거평균","최근평균","최근최소","최근최대","차이","차이단위","최근각값","과거중앙값동방향관측수","비교기간방향유지","관측하나제외최소차","관측하나제외최대차","관측하나제외방향유지","과거중앙변동대비","판정"]
 SHAPE_HEADER = ["시험","과목","수준","구간체계","과거연속쌍_종료연도","연속쌍수","연간TVD중앙값_pp","연간TVD최대_pp","비교군수","비교군중앙TVD_pp","비교군최대TVD중앙값_pp","판정"]
 
 def base_row(r):
     sd_round = r["time"] == "회차" and r["metric"] == "표준편차"
     return [r["exam"], r["subject"], r["metric"], r["level"], r["family"], r["time"], r["unit"],
-            r["scale"], seq(r["past"]), r["n"], r["pairs"], "" if sd_round else fmt(r["mu"]),
+            r["scale"], seq(r["past"]), year_seq(r, r["past"]), r["n"], r["pairs"], "" if sd_round else fmt(r["mu"]),
             *[fmt(r[k]) for k in ("lo", "hi", "sd", "vol", "peak", "relSd", "relVol")],
             r["peerN"], fmt(r["peerSd"]), fmt(r["peerVol"]), r["label"]]
 
@@ -152,7 +166,7 @@ def recent_row(r):
                for p, q in windows for y in p + q]
     def status(ok):
         return "유지" if ok else "변경 가능"
-    return [r["exam"], r["subject"], r["metric"], r["level"], r["time"], seq(past), seq(recent),
+    return [r["exam"], r["subject"], r["metric"], r["level"], r["time"], seq(past), year_seq(r, past), seq(recent), year_seq(r, recent),
             "" if sd_round else fmt(r["mu"]), "" if sd_round else fmt(mean(vals)),
             fmt(min(vals)), fmt(max(vals)), "" if sd_round else fmt(full),
             "%p" if r["unit"] == "%" else "점", seq(fmt(v) for v in vals),
@@ -176,7 +190,7 @@ def distribution_rows():
         if r["level"] == "L1" and r["subject"] != "전과목 평균" and len(r["vals"]) >= 4:
             peers[r["grid"]].append(r)
     result = []
-    for r in sorted(groups, key=lambda x: (x["exam"], x["subject"], x["grid"])):
+    for r in sorted(groups, key=lambda x: presentation_key(x["exam"], x["subject"], grid=x["grid"])):
         p = peers[r["grid"]]
         mt = median(x["typ"] for x in p) if p else math.nan
         mp = median(x["peak"] for x in p) if p else math.nan
