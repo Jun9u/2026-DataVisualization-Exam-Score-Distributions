@@ -70,6 +70,7 @@ def rounds(tables, selected):
                                                  값=values[k], 단위="점", 수준="L2"))
         for older, newer in ((a, b) for a in range(40, 47) for b in range(47, 50)):
             tables["dietitian_pairs"].append(dict(지표=metric, 과거회차=older, 최근회차=newer,
+                                                과거시행연도=by_round[older]["표기연도"], 최근시행연도=by_round[newer]["표기연도"],
                                                 과거값=values[older], 최근값=values[newer],
                                                 차이_점=values[newer]-values[older]))
         for label, past in (("공통", range(44, 47)), ("전체과거", range(40, 47))):
@@ -81,6 +82,8 @@ def rounds(tables, selected):
                 new_mean = mean(b) if metric == MEAN else None
                 tables["dietitian_periods"].append(dict(비교=label + by_round[end]["표기연도"],
                     지표=metric, 과거회차=year_list(past), 최근회차=year_list(recent),
+                    과거시행연도=year_list(by_round[k]["표기연도"] for k in past),
+                    최근시행연도=year_list(by_round[k]["표기연도"] for k in recent),
                     과거최소=min(a), 과거최대=max(a), 최근최소=min(b), 최근최대=max(b),
                     과거회차평균=old_mean, 최근회차평균=new_mean,
                     차이_점=new_mean-old_mean if metric == MEAN else None))

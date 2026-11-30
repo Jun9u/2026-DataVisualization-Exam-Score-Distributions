@@ -4,6 +4,11 @@ from fractions import Fraction
 from pathlib import Path
 from statistics import mean
 
+if __package__:
+    from .exam_order import row_key
+else:
+    from exam_order import row_key
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -15,6 +20,8 @@ def read_table(path):
 def save_tables(directory, tables):
     directory.mkdir(parents=True, exist_ok=True)
     for name, rows in tables.items():
+        if "시험" in rows[0]:
+            rows = sorted(rows, key=row_key)
         with (directory / (name + ".csv")).open("w", encoding="utf-8", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
             writer.writeheader()

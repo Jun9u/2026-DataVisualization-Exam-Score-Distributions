@@ -51,7 +51,9 @@ class SummaryResults(unittest.TestCase):
         for r in read(OUT / "dietitian_periods.csv"):
             key = r["지표"]
             for col in ("과거", "최근"):
-                values = [float(src[int(k)][key]) for k in r[col+"회차"].split()]
+                rounds = r[col+"회차"].split()
+                self.assertEqual(r[col+"시행연도"], " ".join(src[int(k)]["표기연도"] for k in rounds))
+                values = [float(src[int(k)][key]) for k in rounds]
                 self.assertEqual(float(r[col+"최소"]), min(values))
                 self.assertEqual(float(r[col+"최대"]), max(values))
                 if key == "표준편차":
@@ -62,5 +64,7 @@ class SummaryResults(unittest.TestCase):
         pairs = read(OUT / "dietitian_pairs.csv")
         self.assertEqual(len(pairs), 2 * 7 * 3)
         for r in pairs:
+            for col in ("과거", "최근"):
+                self.assertEqual(r[col+"시행연도"], src[int(r[col+"회차"])]["표기연도"])
             diff = float(src[int(r["최근회차"])][r["지표"]]) - float(src[int(r["과거회차"])][r["지표"]])
             self.assertAlmostEqual(float(r["차이_점"]), diff)
