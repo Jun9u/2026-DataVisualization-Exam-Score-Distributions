@@ -321,30 +321,28 @@ function jointFigure(d){
   ok(all.length===31&&core.length===9,"joint scope");
   const counts=a=>[a.filter(r=>r.dir===1).length,a.filter(r=>r.dir===-1).length,a.filter(r=>r.dir===0).length];
   const cs=counts(core),as=counts(aux);
-  let b=rect(36,100,1128,77,"#f3f6f8","none",5)+t(52,126,"중심 분석 쌍 "+core.length+"개: 같은 상승 방향 "+cs[0]+" · 같은 하락 방향 "+cs[1]+" · 혼재 "+cs[2],20,{b:true})+t(52,151,`보조 분석 쌍 ${aux.length}개: 같은 상승 ${as[0]} · 같은 하락 ${as[1]} · 혼재 ${as[2]}`,15,{c:C.muted});
-  b+=rect(36,195,16,14,C.inc)+t(60,207,"성적 상승 방향",14)+rect(270,195,16,14,C.dec)+t(294,207,"성적 하락 방향",14)+rect(504,195,16,14,C.neutral)+t(528,207,"혼재·방향 유보",14)+t(1164,207,"실제 변화량의 부호·단위 유지",14,{a:"end",c:C.muted});
-  let y=237;
+  let b=rect(36,100,1128,70,"#f3f6f8","none",5)+t(52,127,"중심 분석 9쌍: 함께 상승 "+cs[0]+" · 함께 하락 "+cs[1]+" · 혼재 "+cs[2],21,{b:true})+t(52,151,"분포 4쌍 및 평균·과락률 5쌍을 한 그림으로 비교",14,{c:C.muted});
+  b+=rect(36,188,16,14,C.inc)+t(60,200,"성적 상승 방향",14)+rect(270,188,16,14,C.dec)+t(294,200,"성적 하락 방향",14)+rect(504,188,16,14,C.neutral)+t(528,200,"혼재·방향 유보",14)+t(1164,200,"실제 변화량의 부호·단위 유지",14,{a:"end",c:C.muted});
+  let y=222;
   function block(rows,title,firstLabel,secondLabel){
-    if(!rows.length)return;
-    b+=t(36,y+19,title,17,{b:true});y+=29;
+    b+=t(36,y+19,title,17,{b:true});y+=28;
     b+=t(36,y+17,"시험 · 과목",13,{b:true})+t(620,y+17,firstLabel,13,{a:"middle",b:true})+t(842,y+17,secondLabel,13,{a:"middle",b:true})+t(1090,y+17,"동반 변화",13,{a:"middle",b:true});y+=25;
     for(const r of rows){
-      const lab=short(r.exam)+" "+r.subject;
-      b+=rect(36,y,1128,30,"#f7f9fa","none",3)+t(48,y+20,lab,13,{b:r.central});
+      b+=rect(36,y,1128,33,"#f7f9fa","none",3)+t(48,y+22,short(r.exam)+" "+r.subject,15,{b:true});
       [r.first,r.second].forEach((q,i)=>{const col=directionColor(q,+q["차이"]),x=516+222*i;
-        b+=rect(x,y+2,208,26,col,"none",3)+t(x+104,y+20,sign(q["차이"])+" "+q["차이단위"],13,{a:"middle",b:true,c:col===C.dec?"white":C.ink});
+        b+=rect(x,y+2,208,29,col,"none",3)+t(x+104,y+21,sign(q["차이"])+" "+q["차이단위"],14,{a:"middle",b:true,c:col===C.dec?"white":C.ink});
       });
       const col=r.dir===1?C.inc:r.dir===-1?C.dec:C.neutral;
-      b+=t(1090,y+20,r.dir===1?"함께 상승":r.dir===-1?"함께 하락":"혼재",13,{a:"middle",b:true,c:col});y+=34;
+      b+=t(1090,y+22,r.dir===1?"함께 상승":r.dir===-1?"함께 하락":"혼재",15,{a:"middle",b:true,c:col});y+=37;
     }
-    y+=18;
+    y+=17;
   }
   block(core.filter(r=>r.kind==="분포"),"중심 분포 · 상·하위권 비율","상위권 비율","하위권 비율");
   block(core.filter(r=>r.kind==="요약"),"중심 요약 지표 · 평균과 과락률","평균 점수","과락률");
-  b+=t(36,y+20,"보조 분석은 아래 별도 구역에서 확인",15,{b:true,c:C.muted});y+=33;
-  block(aux.filter(r=>r.kind==="분포"),"보조 분포 · 상·하위권 비율","상위권 비율","하위권 비율");
-  block(aux.filter(r=>r.kind==="요약"),"보조 요약 지표 · 평균과 과락률","평균 점수","과락률");
-  return svg(y+114,"서로 연관된 성적 지표는 같은 방향으로 변했나?","상·하위권 비율과 평균·과락률을 하나의 방향 비교표로 통합",b,"출처: results/stability/recent_changes.csv · distribution_stability.csv",["수능·학력평가 상위 1–3등급, 하위 7–9등급. 회계사 상위 80점 이상, 하위 40점 미만.","중심 분포는 전체 분포 안정성 기준, 중심 요약은 평균·과락률 모두 중심인 과목. 보조는 별도 구역.","단위와 비교 연도가 다른 값을 합산하지 않음. 각 행의 두 지표는 독립 증거가 아님.","혼재는 두 지표가 다른 방향임을 의미하며 성적 양극화·AI 영향으로 해석하지 않음."]);
+  b+=rect(36,y,1128,76,"#f3f6f8","none",5)+t(52,y+26,"보조 검토 22쌍 (상세 수치는 근거 CSV)",16,{b:true});
+  const colors=[C.inc,C.dec,C.neutral];let xx=52;
+  as.forEach((v,i)=>{b+=rect(xx,y+38,15,15,colors[i])+t(xx+24,y+51,["함께 상승","함께 하락","혼재"][i]+" "+v+"쌍",15,{b:true});xx+=310;});y+=92;
+  return svg(y+114,"서로 연관된 성적 지표는 같은 방향으로 변했나?","상·하위권 비율과 평균·과락률을 하나의 방향 비교표로 통합",b,"출처: results/stability/recent_changes.csv · distribution_stability.csv · support/joint_direction.csv",["수능·학력평가 상위 1–3등급, 하위 7–9등급. 회계사 상위 80점 이상, 하위 40점 미만.","중심 분포는 전체 분포 안정성 기준, 중심 요약은 평균·과락률 모두 중심인 과목. 보조 상세는 CSV.","단위와 비교 연도가 다른 값을 합산하지 않음. 각 행의 두 지표는 독립 증거가 아님.","혼재는 두 지표의 성적 방향 불일치 등을 의미하며 성적 양극화·AI 영향으로 해석하지 않음."]);
 }
 
 function periodData(d){
@@ -389,6 +387,7 @@ function supportingTables(d){
     "support/tvd_history.csv":csvOutput(["시험","과목","구간체계","과거최대_TVD_pp","최근연도","연간TVD_pp","과거최대초과"],tvdData(d).flatMap(x=>x.recent.map(r=>[x.r["시험"],x.r["과목"],x.r["구간체계"],f(x.max,8),r.year,f(r.value,8),r.value>x.max?"초과":"이내"]))),
     "support/tails.csv":csvOutput(["시험","과목","분포분류","하위지표","상위지표","과거관측","최근관측","하위차이_pp","상위차이_pp","하위지표판정","상위지표판정"],tailData(d).map(x=>[x.lo["시험"],x.lo["과목"],x.shape["판정"],x.lo["지표"],x.hi["지표"],x.lo["과거시행연도"],x.lo["최근시행연도"],x.x,x.y,x.lo["판정"],x.hi["판정"]])),
     "support/mean_failure_pairs.csv":csvOutput(["시험","과목","과거관측","최근관측","평균차이_점","과락률차이_pp","평균판정","과락률판정"],pairData(d).map(x=>[x.m["시험"],x.m["과목"],x.m["과거시행연도"],x.m["최근시행연도"],x.x,x.y,x.m["판정"],x.f["판정"]])),
+    "support/joint_direction.csv":csvOutput(["시험","과목","자료유형","중심보조구분","첫번째지표","첫번째차이","첫번째단위","두번째지표","두번째차이","두번째단위","과거시행연도","최근시행연도","동반변화방향"],jointData(d).map(x=>[x.exam,x.subject,x.kind,x.central?"중심":"보조",x.first["지표"],x.first["차이"],x.first["차이단위"],x.second["지표"],x.second["차이"],x.second["차이단위"],x.first["과거시행연도"],x.first["최근시행연도"],x.dir===1?"함께 상승":x.dir===-1?"함께 하락":"혼재"])),
     "support/period_sensitivity.csv":csvOutput(["시험","과목","지표","차이단위","공통2024","공통2025","전체과거2024","전체과거2025","비교기간방향유지","관측하나제외방향유지"],periodData(d).map(x=>[...meta(x.q),...x.result.map(v=>v===null?"":f(v,6)),x.q["비교기간방향유지"],x.q["관측하나제외방향유지"]]))
   };
 }
