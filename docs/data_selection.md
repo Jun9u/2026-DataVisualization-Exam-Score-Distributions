@@ -2,7 +2,7 @@
 
 ## 1. 선정 기준
 
-2016–2025년 국내 시험 성적 자료 중 2023년 전후의 성적 수준과 분포를 비교할 수 있는 지표를 선정한다. 성적의 상승·하락 방향은 선정 기준으로 사용하지 않는다. 상세 기준과 계산 방법은 [연구 및 분석 계획](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/main/docs/research_plan.md)을 따른다.
+2016–2025년 국내 시험 성적 자료 중 2023년 전후의 성적 수준과 분포를 비교할 수 있는 지표를 선정한다. 성적의 상승·하락 방향은 선정 기준으로 사용하지 않는다. 상세 기준과 계산 방법은 [연구 및 분석 계획](research_plan.md)을 따른다.
 
 | 기준 | 확인할 내용 |
 | --- | --- |
@@ -44,7 +44,7 @@ L1과 L2 모두 실제 분석 대상이다. L2에서는 과거보다 이례적�
 
 공통 기간은 2020–2022년 대비 2023–2024년이다. 다섯 해가 모두 확보된 동일 체계의 지표에만 적용한다. 수능 국어·수학은 2020년이 개편 전이므로 2021–2022년과 2023–2025년을 비교한다. 국어·수학은 공식 응시자 수와 공표 등급별 인원 90개로 검증한 기관 재배포 원표를 사용한다. 표준점수의 분포 변화만 분석하며 원점수 상승으로 해석하지 않는다. 영양사는 회차별 공표값을 비교하고 회차의 표준편차를 연간 값으로 합치지 않는다.
 
-관세사 1차 2018·2019년은 당시 보도와 전재표의 평균·과락률을 대조했으나 일부 과목별 분모·과락 인원은 원첨부 파일 대조가 남아 있다. 두 해를 포함한 범위의 기간 기준은 L1이지만, 제외하면 L2다. [출처 대조 기록](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/66e1dce092844d75880eab83e9bb2f149503a87d/data/processed/summary/recovered_sources.csv)을 참고하고 두 범위의 결과를 구분한다.
+관세사 1차 2018·2019년은 당시 보도와 전재표의 평균·과락률을 대조했으나 일부 과목별 분모·과락 인원은 원첨부 파일 대조가 남아 있다. 두 해를 포함한 범위의 기간 기준은 L1이지만, 제외하면 L2다. [출처 대조 기록](../data/processed/summary/recovered_sources.csv)을 참고하고 두 범위의 결과를 구분한다.
 
 선정 자료의 과거 변동성을 별도로 평가해 중심 분석 후보를 구분한다. L1·L2 선정은 유지하며 최근 변화 방향에 따라 지표를 제외하지 않는다. [지표 안정성 분석](../results/stability/README.md) 참조.
 
@@ -61,19 +61,22 @@ L1과 L2 모두 실제 분석 대상이다. L2에서는 과거보다 이례적�
 
 수능 국어·수학은 선택형 시험 체계 이전의 자료를 연결하지 않는다. 탐구는 과목별 검증 및 비교 조건이 확인되지 않아 선정하지 않는다.
 
-## 4. 출처 및 상세 검토
+## 4. 지표별 분석 범위
+
+고정 점수·절대평가 등급분포는 수능 영어·한국사, 회계사 1차, 고3 7월 학력평가에 적용함. 수능 국어·수학과 LEET는 표준점수 분포의 모양·집중 변화만 비교함. 전문자격시험은 과목별 평균·과락률, TOEIC은 환산점수 연평균, 영양사는 회차별 평균·표준편차를 사용함. 전체 구간을 확보한 분포에는 총변동거리(TVD)를 계산함. 평균·과락률만으로 전체 분포를 복원하지 않음. 지표의 정의와 계산식은 [연구 계획](research_plan.md), 결과는 [통합 분석](../results/README.md) 참조.
+
+## 5. 출처 및 상세 검토
 
 | 파일 | 내용 |
 | --- | --- |
-| [indicator_coverage.md](indicator_coverage.md) | 지표별 분석 가능 자료와 분석 범위 |
 | [exam_selection_summary.csv](../data/metadata/exam_selection_summary.csv) | 88개 조사 항목의 선정·제외 이유와 사용 기간 |
 | [exam_indicator_review.csv](../data/metadata/exam_indicator_review.csv) | 425개 지표별 상세 판정 및 기존 검토 기록 |
 | [exam_sources.csv](../data/metadata/exam_sources.csv) | 조사 항목별 발행기관·공개 URL·접근 결과·원자료 위치·수집 기록 |
 
 선정 자료의 정제 방법과 구체적 출처는 각 데이터 문서에 기록한다.
 
-- [수능·회계사 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/6e852d35a3fc654454ec250c8ed8e0c56ad3e530/data/processed/primary/README.md) — [PR #4](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/4)
-- [학력평가·LEET 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/233d5d22748a950c33bd4287bdc3e4304a9a153f/data/processed/distributions/README.md) — [PR #2](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/2)
-- [전문자격·TOEIC·영양사 데이터](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/blob/66e1dce092844d75880eab83e9bb2f149503a87d/data/processed/summary/README.md) — [PR #5](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/5)
+- [수능·회계사 데이터](../data/processed/primary/README.md) — [PR #4](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/4)
+- [학력평가·LEET 데이터](../data/processed/distributions/README.md) — [PR #2](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/2)
+- [전문자격·TOEIC·영양사 데이터](../data/processed/summary/README.md) — [PR #5](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/5)
 
 출처 목록은 접근 실패 및 보류 자료도 포함한다. URL이 기록되어 있다는 사실만으로 원문 확보나 수치 검증이 완료되었다고 판단하지 않는다.
