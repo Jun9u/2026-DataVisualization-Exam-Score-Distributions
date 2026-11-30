@@ -1,0 +1,24 @@
+name: Analysis reproducibility
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Regenerate analysis
+        run: |
+          python src/analysis/analyze_distributions.py
+          python src/analysis/analyze_summary.py
+          if test -f src/analysis/analyze_stability.py; then python src/analysis/analyze_stability.py; fi
+          python -m unittest discover -s tests -v
+          git diff --exit-code -- results
+      - name: Verify figures
+        if: ${{ hashFiles('src/visualization/generate_figures.mjs') != '' }}
+        run: node src/visualization/generate_figures.mjs --check
