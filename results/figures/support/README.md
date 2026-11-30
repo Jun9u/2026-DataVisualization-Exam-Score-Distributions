@@ -2,6 +2,7 @@
 
 | CSV | 내용 |
 | --- | --- |
+| [actual_distributions.csv](actual_distributions.csv) | 중심 분포 4개의 공식 구간별 과거·최근 평균 비율 및 낮은 점수대부터 누적한 비율. 동일 공통 기간, 연도 동일 가중. |
 | [relative_change.csv](relative_change.csv) | 33개 중심 지표의 실제 전후 차이, 과거 연간 절대변동 중앙값 대비 배율, 성적 방향 및 두 민감도 조건의 방향 유지 여부 |
 | [tvd_history.csv](tvd_history.csv) | 중심 분포 4개의 과거 최대 TVD와 최근 연간 TVD |
 | [matched_periods.csv](matched_periods.csv) | 보고서 그림에서는 제외한 탐색 결과 보존(33개 × 두 기간 길이) |

@@ -16,7 +16,7 @@ const paths={
   "shape": "results/stability/distribution_stability.csv",
   "atvd": "results/distributions/annual_tvd.csv"
 };
-const C={"ink":"#253547","muted":"#586a7c","grid":"#e1e7ed","past":"#a0a9b4","recent":"#3e4b5a","light":"#f0f3f6","dec":"#326aab","inc":"#b88624","neutral":"#8795a3","bar":"#d8e2ea","white":"#ffffff","line":"#b8c4d0","partial":"#a8d0d3","none":"#edf0f3"};
+const C={"ink":"#253547","muted":"#586a7c","grid":"#e1e7ed","past":"#7e8b99","recent":"#3e4b5a","light":"#f0f3f6","dec":"#326aab","inc":"#b88624","neutral":"#8795a3","bar":"#d8e2ea","white":"#ffffff","line":"#b8c4d0","partial":"#a8d0d3","none":"#edf0f3"};
 const examOrder=["수능 본시험","수능 표준점수","공인회계사 1차","고3 7월 학력평가","LEET","세무사 1차","세무사 2차","관세사 1차","관세사 2차","주택관리사보 1차","주택관리사보 2차","TOEIC L&R","영양사"];
 function parse(s){s=s.replace(/^\uFEFF/,"");let a=[],r=[],v="",q=false;for(let i=0;i<s.length;i++){let c=s[i];if(c==='"'){if(q&&s[i+1]==='"'){v+='"';i++}else q=!q}else if(c===","&&!q){r.push(v);v=""}else if(c==="\n"&&!q){r.push(v.replace(/\r$/,""));a.push(r);r=[];v=""}else v+=c}if(v||r.length){r.push(v);a.push(r)}const h=a.shift();if(q||a.some(r=>r.length!==h.length))throw Error("CSV shape");return a.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])))}
 
@@ -38,7 +38,70 @@ function l(x,y,X,Y,c=C.grid,w=1,dash=""){return `<line x1="${n(x)}" y1="${n(y)}"
 
 function dot(x,y,r,c,stroke="none",sw=1){return `<circle cx="${n(x)}" cy="${n(y)}" r="${r}" fill="${c}" stroke="${stroke}" stroke-width="${sw}"/>`}
 
-function svg(h,title,sub,b,src,notes=[]){let y=h-23-20*notes.length;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 ${h}" width="1200" height="${h}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title><rect width="100%" height="100%" fill="white"/><g font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, Arial, sans-serif">${t(36,44,title,29,{b:true})}${t(36,75,sub,16,{c:C.muted})}${b}${l(36,y-19,1164,y-19)}${t(36,y,src,12,{c:C.muted})}${notes.map((s,i)=>t(36,y+20*(i+1),s,12,{c:C.muted})).join("")}</g></svg>\n`}
+function luminance(color){let a=color.replace(/^#/,"");if(a.length===3)a=a.split("").map(x=>x+x).join("");const v=[0,2,4].map(i=>parseInt(a.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]}
+
+function inkOn(color){const L=luminance(color),D=luminance("#101820");return (L+.05)/(D+.05)>=1.05/(L+.05)?"#101820":"white"}
+
+function textInk(color){return color===C.inc?"#79560c":color===C.neutral?"#506274":color===C.past?"#566575":color}
+
+function textWidth(str,size,weight=400){
+  // Conservative, deterministic estimates: Hangul and wide Unicode 1em, Latin/digits ~0.6em.
+  let units=0;
+  for(const ch of str){
+    if(/\s/u.test(ch))units+=.32;
+    else if(/[ilI.,:;!|'`]/.test(ch))units+=.29;
+    else if(/[MW@%]/.test(ch))units+=.84;
+    else if(/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u3000-\u9fff]/u.test(ch))units+=1;
+    else if(/[0-9]/.test(ch))units+=.58;
+    else if(/[A-Za-z]/.test(ch))units+=.61;
+    else units+=.65;
+  }
+  return units*size*(weight>=600?1.035:1);
+}
+
+function unesc(str){return str.replaceAll("&lt;","<").replaceAll("&gt;",">").replaceAll("&quot;",'"').replaceAll("&amp;","&")}
+
+function layoutText(body,height){
+  // Enlarge text where the pre-existing layout has room; never create a new estimated label collision.
+  const rx=/<text x="([^"]+)" y="([^"]+)" font-size="(\d+)" fill="([^"]+)" font-weight="(\d+)" text-anchor="([^"]+)">([\s\S]*?)<\/text>/g;
+  const labels=[...body.matchAll(rx)].map(m=>({m,x:+m[1],y:+m[2],orig:+m[3],size:+m[3],color:m[4],weight:+m[5],anchor:m[6],text:unesc(m[7])}));
+  function bounds(r,z){let w=textWidth(r.text,z,r.weight);let x=r.x-(r.anchor==="middle"?w/2:r.anchor==="end"?w:0);return [x,r.y-.88*z,x+w,r.y+.20*z]}
+  function overlap(a,b){return Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]))}
+  const original=labels.map(r=>bounds(r,r.orig)),placed=original.slice();
+  // Prioritize small labels, preserve large headings, and limit white labels inside filled marks.
+  const order=labels.map((_,i)=>i).sort((i,j)=>labels[i].orig-labels[j].orig);
+  for(const i of order){
+    const r=labels[i],target=r.orig>=27?Math.min(34,r.orig+3):Math.min(25,r.orig+(r.orig<=16?5:3));
+    for(let z=target;z>r.orig;z--){
+      if(r.color==="white"&&z>r.orig+2)continue;
+      const b=bounds(r,z);
+      if(b[0]<12||b[2]>1188||b[1]<8||b[3]>height)continue;
+      let safe=true;
+      for(let j=0;j<labels.length;j++){
+        if(i===j||Math.abs(r.y-labels[j].y)>70)continue;
+        const before=overlap(original[i],original[j]),after=overlap(b,placed[j]);
+        if(after>before+1){safe=false;break;}
+      }
+      if(safe){r.size=z;placed[i]=b;break;}
+    }
+  }
+  let i=0;
+  return body.replace(rx,(_,x,y,z,c,w,a,content)=>{let r=labels[i++];return `<text x="${x}" y="${y}" font-size="${r.size}" fill="${textInk(c)}" font-weight="${w}" text-anchor="${a}">${content}</text>`});
+}
+
+function wrapFooter(str,size=16,max=1128){
+  const words=str.split(/\s+/),out=[];let line="";
+  for(const word of words){const next=line?line+" "+word:word;if(line&&textWidth(next,size)>max){out.push(line);line=word}else line=next;}
+  if(line)out.push(line);return out;
+}
+
+function svg(h,title,sub,b,src,notes=[]){
+  const oldFooter=h-23-20*notes.length,divider=oldFooter-19;
+  const body=layoutText(t(36,44,title,29,{b:true})+t(36,75,sub,16,{c:C.muted})+b,divider+5);
+  const footer=wrapFooter(src).concat(notes.flatMap(x=>wrapFooter(x)));
+  const height=Math.max(h,divider+27+footer.length*23+8);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 ${height}" width="1200" height="${height}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title><rect width="100%" height="100%" fill="white"/><g font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, Arial, sans-serif">${body}${l(36,divider,1164,divider)}${footer.map((x,i)=>t(36,divider+24+i*23,x,16,{c:C.muted})).join("")}</g></svg>\n`;
+}
 
 function uniq(a){return [...new Set(a)]}
 
@@ -111,7 +174,10 @@ function changes(groups,title,sub){let b=markLegend(),y=168;for(let [a,name,scal
 
 function heatColor(v,m,direction){let a=Math.min(1,Math.abs(v)/m),q=Math.sign(v)*direction,target=q<0?[50,106,171]:q>0?[184,134,36]:[135,149,163];return "#"+[249,250,252].map((x,i)=>Math.round(x+(target[i]-x)*a).toString(16).padStart(2,"0")).join("")}
 
-function heats(d,mode,use){let a=d.bins.filter(r=>r["비교"]==="공통2024"&&r["차이_pp"]!==""&&(mode==="grade"?r["구간체계"]==="9등급":r["시험"]==="공인회계사 1차"));let k=uniq(a.map(r=>r["시험"]+"|"+r["과목"])).filter(k=>{let [ex,s]=k.split("|"),z=d.shape.find(r=>r["시험"]===ex&&r["과목"]===s&&r["구간체계"]===(mode==="grade"?"9등급":"10점"));ok(z,"missing distribution classification "+k);return primary(z)===use});a=a.filter(r=>k.includes(r["시험"]+"|"+r["과목"]));let bins=mode==="grade"?Array.from({length:9},(_,i)=>9-i):Array.from({length:10},(_,i)=>10*i),m=Math.ceil(Math.max(...d.bins.filter(r=>r["비교"]==="공통2024"&&r["차이_pp"]!==""&&(mode==="grade"?r["구간체계"]==="9등급":r["시험"]==="공인회계사 1차")).map(r=>Math.abs(+r["차이_pp"]))))||1,x0=260,cw=80,rh=60,b="";b+=t(x0,108,"낮은 성적",13,{c:C.muted})+t(x0+bins.length*cw,108,"높은 성적",13,{a:"end",c:C.muted});bins.forEach((z,i)=>b+=t(x0+(i+.5)*cw,134,mode==="grade"?`${z}등급`:`${z}–${z+10}`,13,{a:"middle",c:C.muted}));b+=t(1164,134,"전체 변화량",13,{a:"end",c:C.muted});k.forEach((x,i)=>{let [ex,s]=x.split("|"),rs=a.filter(r=>r["시험"]===ex&&r["과목"]===s),y=148+i*rh;ok(rs.length===bins.length,"heat bins "+x);b+=t(36,y+28,mode==="grade"?`${ex==="수능 본시험"?"수능":"고3 7월"} ${s}`:s,16,{b:true});bins.forEach((bin,j)=>{let r=rs.find(r=>parseInt(r["구간"])===bin);ok(r,"bin "+bin);let v=+r["차이_pp"];b+=rect(x0+j*cw+2,y,cw-4,rh-5,heatColor(v,m,binDirection(mode,bin)),"white",3)+t(x0+(j+.5)*cw,y+32,sign(v,1),15,{a:"middle",b:true,c:Math.abs(v)/m>.85&&Math.sign(v)*binDirection(mode,bin)<0?"white":C.ink})});let tv=d.tvd.find(r=>r["시험"]===ex&&r["과목"]===s&&r["비교"]==="공통2024"&&r["구간체계"]===(mode==="grade"?"9등급":"10점"));ok(tv&&Math.abs(rs.reduce((v,r)=>v+Math.abs(+r["차이_pp"]),0)/2-+tv["TVD_pp"])<1e-6,"TVD "+x);b+=t(1164,y+32,f(tv["TVD_pp"],1)+"%p",15,{a:"end",b:true})});let y=164+k.length*rh+15;b+=rect(36,y,18,18,C.inc)+t(62,y+14,"성적 상승 방향",14)+rect(270,y,18,18,C.dec)+t(296,y+14,"성적 하락 방향",14)+rect(504,y,18,18,C.neutral)+t(530,y+14,"중위권: 방향 판단 유보",14)+t(1164,y+14,`진할수록 변화가 큼 (최대 눈금 ${m}%p)`,13,{a:"end",c:C.muted});return svg(y+130,mode==="grade"?"어느 등급의 응시자 비중이 늘거나 줄었나?":"회계사 성적이 어느 점수대에서 달라졌나?",`${use?"중심 분포":"보조 분포"} · 2020–2022년 대비 2023–2024년 · 최근 − 과거 (%p)`,b,"출처: results/distributions/period_bins.csv · period_tvd.csv · results/stability/distribution_stability.csv",["숫자는 실제 비율 차이(+ 증가, − 감소). 전체 변화량(TVD)은 구간별 차이 절댓값 합의 절반.",mode==="grade"?"1–3등급 증가와 7–9등급 감소는 황금색, 그 반대는 파랑. 4–6등급은 회색.":"80점 이상 증가와 40점 미만 감소는 황금색, 그 반대는 파랑. 40–80점 미만은 회색.","색은 성적 변화 방향만 나타냄. 시험 난도 및 응시자 구성의 차이는 통제되지 않음."])}
+function heats(d,mode,use){let a=d.bins.filter(r=>r["비교"]==="공통2024"&&r["차이_pp"]!==""&&(mode==="grade"?r["구간체계"]==="9등급":r["시험"]==="공인회계사 1차"));let k=uniq(a.map(r=>r["시험"]+"|"+r["과목"])).filter(k=>{let [ex,s]=k.split("|"),z=d.shape.find(r=>r["시험"]===ex&&r["과목"]===s&&r["구간체계"]===(mode==="grade"?"9등급":"10점"));ok(z,"missing distribution classification "+k);return primary(z)===use});a=a.filter(r=>k.includes(r["시험"]+"|"+r["과목"]));let bins=mode==="grade"?Array.from({length:9},(_,i)=>9-i):Array.from({length:10},(_,i)=>10*i),m=Math.ceil(Math.max(...d.bins.filter(r=>r["비교"]==="공통2024"&&r["차이_pp"]!==""&&(r["구간체계"]==="9등급"||r["시험"]==="공인회계사 1차")).map(r=>Math.abs(+r["차이_pp"]))))||1,x0=260,cw=80,rh=60,b="";b+=t(x0,108,"낮은 성적",13,{c:C.muted})+t(x0+bins.length*cw,108,"높은 성적",13,{a:"end",c:C.muted});bins.forEach((z,i)=>b+=t(x0+(i+.5)*cw,134,mode==="grade"?`${z}등급`:`${z}–${z+10}`,13,{a:"middle",c:C.muted}));b+=t(1164,134,"전체 변화량",13,{a:"end",c:C.muted});k.forEach((x,i)=>{let [ex,s]=x.split("|"),rs=a.filter(r=>r["시험"]===ex&&r["과목"]===s),y=148+i*rh;ok(rs.length===bins.length,"heat bins "+x);b+=t(36,y+28,mode==="grade"?`${ex==="수능 본시험"?"수능":"고3 7월"} ${s}`:s,16,{b:true});bins.forEach((bin,j)=>{let r=rs.find(r=>parseInt(r["구간"])===bin);ok(r,"bin "+bin);let v=+r["차이_pp"];b+=rect(x0+j*cw+2,y,cw-4,rh-5,heatColor(v,m,binDirection(mode,bin)),"white",3)+t(x0+(j+.5)*cw,y+32,sign(v,1),15,{a:"middle",b:true,c:inkOn(heatColor(v,m,binDirection(mode,bin)))})});let tv=d.tvd.find(r=>r["시험"]===ex&&r["과목"]===s&&r["비교"]==="공통2024"&&r["구간체계"]===(mode==="grade"?"9등급":"10점"));ok(tv&&Math.abs(rs.reduce((v,r)=>v+Math.abs(+r["차이_pp"]),0)/2-+tv["TVD_pp"])<1e-6,"TVD "+x);b+=t(1164,y+32,f(tv["TVD_pp"],1)+"%p",15,{a:"end",b:true})});let y=164+k.length*rh+15;
+const legend=[["가설과 같은 방향",1],["가설과 반대 방향",-1],["중위권 · 판단 유보",0]];
+legend.forEach(([label,dir],i)=>{let x=36+i*382,w=330;b+=t(x,y,label,14,{b:true});for(let j=0;j<30;j++)b+=rect(x+j*w/30,y+12,w/30+0.1,18,heatColor(m*j/29,m,dir));for(const v of [0,m/2,m])b+=t(x+w*v/m,y+49,f(v,1)+"%p",12,{a:v===0?"start":v===m?"end":"middle",c:C.muted});});
+return svg(y+173,mode==="grade"?"어느 등급의 응시자 비중이 늘거나 줄었나?":"회계사 성적이 어느 점수대에서 달라졌나?",`${use?"중심 분포":"보조 분포"} · 2020–2022년 대비 2023–2024년 · 최근 − 과거 (%p)`,b,"출처: results/distributions/period_bins.csv · period_tvd.csv · results/stability/distribution_stability.csv",["숫자는 실제 비율 차이(+ 증가, − 감소). 전체 변화량(TVD)은 구간별 차이 절댓값 합의 절반.",mode==="grade"?"1–3등급 증가와 7–9등급 감소는 황금색, 그 반대는 파랑. 4–6등급은 회색.":"80점 이상 증가와 40점 미만 감소는 황금색, 그 반대는 파랑. 40–80점 미만은 회색.","두 히트맵은 동일한 절대 변화량 색 농도 척도를 사용. 실제 비율 증감은 각 칸의 +/− 숫자로 확인."])}
 
 function standard(d){const spec=[["수능 표준점수","국어","10점","전체과거2025"],["수능 표준점수","수학","10점","전체과거2025"],["LEET","언어이해","5점","공통2024"],["LEET","추리논증","5점","공통2024"]];let b=l(36,108,76,108,C.past,3,"5 4")+dot(56,108,4,C.past)+t(87,113,"과거 평균 분포",15)+l(272,108,312,108,C.recent,3)+dot(292,108,4,C.recent)+t(323,113,"최근 평균 분포",15);spec.forEach(([ex,s,g,p],i)=>{let all=d.bins.filter(r=>r["시험"]===ex&&r["과목"]===s&&r["구간체계"]===g&&r["비교"]===p).sort((a,b)=>parseInt(a["구간"])-parseInt(b["구간"])),tv=d.tvd.find(r=>r["시험"]===ex&&r["과목"]===s&&r["구간체계"]===g&&r["비교"]===p);ok(all.length&&tv&&Math.abs(all.reduce((z,r)=>z+Math.abs(+r["차이_pp"]),0)/2-+tv["TVD_pp"])<1e-6,"standard TVD");let ix=all.map((r,i)=>+r["과거평균_pct"]>0||+r["최근평균_pct"]>0?i:-1).filter(i=>i>=0);let a=all.slice(Math.max(0,ix[0]-1),Math.min(all.length,ix.at(-1)+2));let x=36+i%2*574,y=140+Math.floor(i/2)*310,px=x+55,py=y+77,pw=474,ph=158,max=Math.max(...a.flatMap(r=>[+r["과거평균_pct"],+r["최근평균_pct"]])),hi=Math.ceil(max/5)*5||5,xx=j=>px+(j+.5)/a.length*pw,yy=v=>py+(hi-v)/hi*ph;let top=a.reduce((z,r)=>+r["차이_pp"]>+z["차이_pp"]?r:z,a[0]);b+=rect(x,y,554,291,"white",C.grid,6)+t(x+15,y+26,`${ex==="수능 표준점수"?"수능":ex} ${s} · ${g} 구간`,18,{b:true})+t(x+15,y+48,ex==="LEET"?"2020–2022년 vs 2023–2024년":"2021–2022년 vs 2023–2025년",13,{c:C.muted});for(let j=0;j<=4;j++){let v=hi*j/4;b+=l(px,yy(v),px+pw,yy(v))+t(px-8,yy(v)+4,f(v,1)+"%",11,{a:"end",c:C.muted})}for(let [field,c] of [["과거평균_pct",C.past],["최근평균_pct",C.recent]])a.forEach((r,j)=>{if(j)b+=l(xx(j-1),yy(+a[j-1][field]),xx(j),yy(+r[field]),c,2.4,field==="과거평균_pct"?"5 4":"");b+=dot(xx(j),yy(+r[field]),3,c)});a.forEach((r,j)=>{if(j%Math.max(1,Math.ceil(a.length/7))===0||j===a.length-1)b+=t(xx(j),py+ph+18,parseInt(r["구간"]),11,{a:"middle",c:C.muted})});b+=t(x+15,y+275,`전체 분포 차이 ${f(tv["TVD_pp"],1)}%p · 가장 많이 증가한 구간 ${parseInt(top["구간"])}점대`,13,{b:true,c:C.muted});});return svg(855,"표준점수대별 응시자 비중은 어떻게 달라졌나?","보조 분석(L2) · 차이만 표시하지 않고 과거와 최근의 실제 분포를 비교",b,"출처: results/distributions/period_bins.csv · period_tvd.csv",["가로축: 표준점수 구간 하한(낮은 점수 → 높은 점수). 세로축: 해당 구간 응시자 비율(%).","연도별 표준화 이후 분포를 비교한 것으로 원점수 상승·하락을 뜻하지 않음."])}
 
@@ -330,7 +396,7 @@ function jointFigure(d){
     for(const r of rows){
       b+=rect(36,y,1128,33,"#f7f9fa","none",3)+t(48,y+22,short(r.exam)+" "+r.subject,15,{b:true});
       [r.first,r.second].forEach((q,i)=>{const col=directionColor(q,+q["차이"]),x=516+222*i;
-        b+=rect(x,y+2,208,29,col,"none",3)+t(x+104,y+21,sign(q["차이"])+" "+q["차이단위"],14,{a:"middle",b:true,c:col===C.dec?"white":C.ink});
+        b+=rect(x,y+2,208,29,col,"none",3)+t(x+104,y+21,sign(q["차이"])+" "+q["차이단위"],14,{a:"middle",b:true,c:inkOn(col)});
       });
       const col=r.dir===1?C.inc:r.dir===-1?C.dec:C.neutral;
       b+=t(1090,y+22,r.dir===1?"함께 상승":r.dir===-1?"함께 하락":"혼재",15,{a:"middle",b:true,c:col});y+=37;
@@ -366,7 +432,7 @@ function sensitivityFigure(d){
  b+=t(36,233,"상승 방향이었던 7개 중심 지표만 확인",17,{b:true});
  ["공통·2024","공통·2025","전체·2024","전체·2025"].forEach((s,i)=>b+=t(x0+(i+.5)*cw,y,s,13,{a:"middle",b:true}));
  b+=t(36,y,"시험 · 과목 · 지표",13,{b:true})+t(1164,y,"한 관측 제외",13,{a:"end",b:true});y+=14;
- for(let r of a){b+=t(36,y+23,full(r.q),13,{b:true});r.result.forEach((v,j)=>{const x=x0+j*cw,col=v===null?"#eef1f4":directionColor(r.q,v);b+=rect(x+2,y,cw-4,32,col,"none",3)+t(x+cw/2,y+21,v===null?"—":sign(v),13,{a:"middle",b:true,c:col===C.dec?"white":C.ink});});b+=t(1164,y+23,"변경 가능",13,{a:"end",c:C.muted});y+=40;}
+ for(let r of a){b+=t(36,y+23,full(r.q),13,{b:true});r.result.forEach((v,j)=>{const x=x0+j*cw,col=v===null?"#eef1f4":directionColor(r.q,v);b+=rect(x+2,y,cw-4,32,col,"none",3)+t(x+cw/2,y+21,v===null?"—":sign(v),13,{a:"middle",b:true,c:inkOn(col)});});b+=t(1164,y+23,"변경 가능",13,{a:"end",c:C.muted});y+=40;}
  return svg(y+116,"상승 신호는 비교 기간을 바꿔도 유지됐나?","전체 확보 기간에서 가설과 같은 방향이었던 중심 지표 7개를 다시 검토",b,"출처: results/stability/recent_changes.csv · support/period_sensitivity.csv",["칸의 숫자는 실제 점 또는 %p 차이. 황금색은 가설과 같은 방향, 파랑은 반대 방향, 대시는 비교 불가.","전체 확보 기간에서 상승한 7개 가운데 기간 비교와 관측 하나 제외 모두에서 방향을 유지한 지표는 없음.","2025년 회계사 개편으로 해당 비교 제외. 비교 조건에 민감하다는 뜻이며 부정행위 유무를 검정한 것은 아님."]);
 }
 
@@ -375,13 +441,54 @@ function csvOutput(header,rows){
   return [header,...rows].map(row=>row.map(quote).join(",")).join("\n")+"\n";
 }
 
+function rawDistributions(d){
+  const spec=d.shape.filter(primary).map(r=>{
+    const grade=r["구간체계"]==="9등급";
+    ok(grade||r["시험"]==="공인회계사 1차","distribution type");
+    const a=d.bins.filter(x=>x["시험"]===r["시험"]&&x["과목"]===r["과목"]&&x["구간체계"]===r["구간체계"]&&x["비교"]==="공통2024").sort((x,y)=>grade?parseInt(y["구간"])-parseInt(x["구간"]):parseInt(x["구간"])-parseInt(y["구간"]));
+    ok(a.length===(grade?9:10),"actual distribution bins");
+    let old=0,recent=0;
+    const values=a.map(x=>{const p=+x["과거평균_pct"],q=+x["최근평균_pct"];old+=p;recent+=q;return {label:grade?`${parseInt(x["구간"])}등급`:parseInt(x["구간"])===90?"90점 이상":`${parseInt(x["구간"])}–${parseInt(x["구간"])+10} 미만`,axis:grade?String(parseInt(x["구간"])):String(parseInt(x["구간"])),past:p,recent:q,cumPast:old,cumRecent:recent}});
+    ok(Math.abs(old-100)<1e-6&&Math.abs(recent-100)<1e-6,"relative frequencies sum");
+    return {r,grade,values};
+  });
+  ok(spec.length===4,"primary distributions");
+  return spec;
+}
+
+function actualDistributionFigure(d){
+  const a=rawDistributions(d),max=Math.ceil(Math.max(...a.flatMap(q=>q.values.flatMap(v=>[v.past,v.recent])))/10)*10;
+  let b=l(36,112,86,112,C.past,3,"6 4")+dot(61,112,4,C.past)+t(100,117,"과거 2020–2022년",17,{b:true})+l(330,112,380,112,C.recent,3.5)+dot(355,112,4,C.recent)+t(394,117,"최근 2023–2024년",17,{b:true})+t(1164,117,"각 연도 비율에 동일 가중치 적용",15,{a:"end",c:C.muted});
+  b+=t(36,155,"구간별 응시자 비율 (%)",20,{b:true})+t(610,155,"낮은 점수대부터 누적한 비율 (%)",20,{b:true});
+  for(let i=0;i<a.length;i++){
+    const q=a[i],y=174+i*297;
+    for(let j=0;j<2;j++){
+      const x=36+j*574,px=x+67,py=y+60,pw=461,ph=155,hi=j===0?max:100,xx=k=>px+pw*(k+.5)/q.values.length,yy=v=>py+ph*(1-v/hi),fields=j===0?["past","recent"]:["cumPast","cumRecent"];
+      b+=rect(x,y,554,278,C.white,C.grid,6)+t(x+15,y+26,short(q.r["시험"])+" "+q.r["과목"],18,{b:true});
+      const ticks=j===0?Array.from({length:max/10+1},(_,k)=>k*10):[0,25,50,75,100];
+      for(let v of ticks)b+=l(px,yy(v),px+pw,yy(v))+t(px-8,yy(v)+5,String(v),14,{a:"end",c:C.muted});
+      for(let z=0;z<2;z++){
+        const field=fields[z],col=z===0?C.past:C.recent;
+        for(let k=0;k<q.values.length;k++){
+          const v=q.values[k];if(k)b+=l(xx(k-1),yy(q.values[k-1][field]),xx(k),yy(v[field]),col,3,z===0?"6 4":"");
+          b+=dot(xx(k),yy(v[field]),4,col,C.white,.6);
+        }
+      }
+      q.values.forEach((v,k)=>b+=t(xx(k),py+ph+22,v.axis,13,{a:"middle",c:C.muted}));
+      b+=t(x+16,y+268,q.grade?"등급 (9등급 → 1등급)":"점수 구간 하한 (0 → 90점 이상)",13,{c:C.muted});
+    }
+  }
+  return svg(1485,"실제 성적 분포는 어떻게 달라졌나?","중심 분포 4개 · 구간별 상대도수와 누적비율을 동일 비교 기간으로 표시",b,"출처: results/distributions/period_bins.csv · results/stability/distribution_stability.csv",["왼쪽: 공식 구간별 응시자 비율. 오른쪽: 낮은 점수대부터 해당 구간까지 누적한 비율. 누적의 마지막 점은 100%.","선은 구간 순서를 읽기 위한 연결선이며 구간 내부의 개인별 원점수나 연속밀도를 추정하지 않음.","구간별 비율과 누적비율의 세로축은 각 열에서 통일함. 회색 계열은 과거·최근 구분이며 성적 방향을 뜻하지 않음."]);
+}
+
 function newFigures(d){
-  return {"main/12_synthesis.svg":synthesis(d),"main/13_tvd_history.svg":tvdFigure(d),"main/15_joint_direction.svg":jointFigure(d),"appendix/17_period_sensitivity.svg":sensitivityFigure(d)};
+  return {"main/16_actual_distributions.svg":actualDistributionFigure(d),"main/12_synthesis.svg":synthesis(d),"main/13_tvd_history.svg":tvdFigure(d),"main/15_joint_direction.svg":jointFigure(d),"appendix/17_period_sensitivity.svg":sensitivityFigure(d)};
 }
 
 function supportingTables(d){
   const meta=r=>[r["시험"],r["과목"],r["지표"],r["차이단위"]];
   return {
+    "support/actual_distributions.csv":csvOutput(["시험","과목","구간","비교","과거비율_pct","최근비율_pct","과거누적_pct","최근누적_pct"],rawDistributions(d).flatMap(q=>q.values.map(v=>[q.r["시험"],q.r["과목"],v.label,"공통2024",f(v.past,8),f(v.recent,8),f(v.cumPast,8),f(v.cumRecent,8)]))),
     "support/relative_change.csv":csvOutput(["시험","과목","지표","차이단위","전후차이","과거중앙변동대비","성적방향","기간및관측제외방향유지"],ratioData(d).map(x=>[...meta(x.r),x.r["차이"],x.ratio,x.dir===1?"상승":x.dir===-1?"하락":"유보",x.dir===0?"유보":x.robust?"유지":"변경 가능"])),
     "support/matched_periods.csv":csvOutput(["시험","과목","지표","차이단위","과거기간길이","최근기간길이","실제과거기간","실제최근기간","과거비교구간수","과거구간별변화","과거최대절대차이","실제전후차이","최대초과","성적방향"],matchedData(d).map(x=>[...meta(x.q),x.pre,x.post,`${2023-x.pre}–2022`,"2023–2024",x.hist.length,x.hist.map(r=>`${r.start}–${r.end}:${f(r.value,6)}`).join(" | "),f(x.max,6),f(x.actual,6),x.over?"초과":"이내",x.dir===1?"상승":x.dir===-1?"하락":"유보"])),
     "support/tvd_history.csv":csvOutput(["시험","과목","구간체계","과거최대_TVD_pp","최근연도","연간TVD_pp","과거최대초과"],tvdData(d).flatMap(x=>x.recent.map(r=>[x.r["시험"],x.r["과목"],x.r["구간체계"],f(x.max,8),r.year,f(r.value,8),r.value>x.max?"초과":"이내"]))),
