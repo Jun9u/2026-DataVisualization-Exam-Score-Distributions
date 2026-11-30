@@ -48,3 +48,35 @@ AI 안경·생성형 AI를 이용한 시험 부정행위 논란을 계기로 국
 | [전문자격·TOEIC·영양사 (PR #5)](https://github.com/Jun9u/2026-DataVisualization-Exam-Score-Distributions/pull/5) | 53/54 | 관세사 1차 두 해, 과목별 8행 |
 
 출처 목록의 경로에 따라 자동 다운로드 파일은 `data/raw/`에서 읽고, 재배포 확인을 거친 수동 자료와 선정 통계 발췌는 `data/manual_sources/`에서 읽음. 재배포 조건이나 개인정보로 원본 공개가 제한되는 경우 원본·공개 발췌의 해시를 각각 기록. [연구 계획](docs/research_plan.md) · [선정 기준과 지표별 사용 범위](docs/data_selection.md)
+
+### 1. 정제 데이터부터 분석 재현
+
+Python 3.12 기준. 저장소 루트에서 아래 명령을 순서대로 실행. 커밋된 정제 CSV를 사용하므로 원자료 다운로드 및 별도 Python 패키지 설치 불필요.
+
+```sh
+python src/analysis/analyze_primary.py
+python src/analysis/analyze_distributions.py
+python src/analysis/analyze_summary.py
+python src/analysis/analyze_stability.py
+python -m unittest discover -s tests -v
+```
+
+통계 결과는 `results/primary/`, `results/distributions/`, `results/summary/`, `results/stability/`에 생성됨. 전체 분석과 검산 결과는 [통합 분석](results/README.md) 참조. 기존 결과와의 일치 여부는 다음 명령으로 확인.
+
+```sh
+git diff --exit-code -- results/primary results/distributions results/summary results/stability
+```
+
+[자동 검증](.github/workflows/analysis-reproducibility.yml)은 PR 또는 수동 실행 시 통합 분포·요약통계·안정성 분석을 재실행하고 단위 테스트 및 결과 차이를 확인함. 예비 분석 결과는 테스트의 비교 기준으로 사용하며, 예비 분석 재실행 및 원자료 다운로드·전처리는 자동 검증 범위에서 제외.
+
+### 2. 원자료부터 전체 재현
+
+아래 세 문서에 따라 환경 설정, 원자료 다운로드, 전처리 및 검산을 진행한 뒤 1단계의 분석 명령 실행.
+
+| 자료 묶음 | 수집·정제·검산 절차 |
+| --- | --- |
+| 수능·회계사 | [primary/README.md](data/processed/primary/README.md) |
+| 학력평가·LEET | [distributions/README.md](data/processed/distributions/README.md) |
+| 전문자격·TOEIC·영양사 | [summary/README.md](data/processed/summary/README.md) |
+
+검증 환경은 Python 3.12.14 및 Poppler pdftotext 25.03.0이며, HWP·Excel·HTML 처리에 필요한 패키지는 각 문서 참조. 공개 원자료의 접근 상태에 따라 다운로드 결과가 달라질 수 있음. 수동 보존 자료는 해시를 확인한 공개 통계 발췌로 재생성 가능하며, 원본 직접 재확보와 구분함. 정제 코드는 기본적으로 기존 CSV와의 일치 여부를 확인하고, 명시적으로 `--write`를 지정한 경우에만 정제표를 갱신함.
