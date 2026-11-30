@@ -32,9 +32,11 @@
 - 공통2024는 2020–2022년 대비 2023–2024년, 공통2025는 최근에 2025년 추가. 전체과거2024/2025는 과거에도 확보한 모든 비교 가능 연도를 사용.
 - 동일 시험·과목·점수체계만 비교. 연도별 응시자 수와 무관하게 동일 가중치 사용. 표준점수와 원점수 구분. 영양사는 회차 단위이며 회차와 시행연도를 함께 표시(40·41회는 모두 2017년).
 - 34개 기준점 비율 지표와 49개 요약 지표(영양사 2개 포함)를 분석. 전체 분포 변화는 별도 산출. 중첩 지표를 독립 시험처럼 합산하지 않음.
-- #15 안정성 평가 및 추가 파생 지표는 이번 분석 통합 범위에 포함하지 않음.
+- 안정성 평가 및 추가 파생 지표 24개는 [지표 안정성](stability/README.md)에서 확인.
 
 ## 상세 결과
+
+[전체 시각화 그림 및 설명](figures/README.md) · [지표 안정성 및 최근 변화](stability/README.md)
 
 이 문서는 전체 결과를 한눈에 읽는 기본 문서임. 아래 분포·요약통계 README는 계산 기준, 세부 결과 및 검산을 확인할 때 참조.
 
@@ -51,7 +53,9 @@
 ```sh
 python src/analysis/analyze_distributions.py
 python src/analysis/analyze_summary.py
+python src/analysis/analyze_stability.py
 python -m unittest discover -s tests -v
+node src/visualization/generate_figures.mjs --check
 ```
 
-통합 후 재실행과 결과 CSV 일치 검증은 PR #13 병합 전 확인. #15는 이후 별도 검토.
+#13·#15에서 Python 재실행, 전체 단위 테스트 및 결과 CSV 일치 검증 완료. #16의 그림 생성 및 재현 절차는 그림 목록 참조.
