@@ -13,6 +13,11 @@ class ScoreValidationTests(unittest.TestCase):
         cls.july_sources = {r["파일"] for r in distributions.read("july_sources.csv")}
         cls.leet_sources = {r["파일"] for r in distributions.read("leet_sources.csv")}
 
+    def test_valid_inputs_pass(self):
+        primary.check_cpa(primary.read("cpa.csv"), self.cpa_sources)
+        distributions.check_july(distributions.read("july_grades.csv"), self.july_sources)
+        distributions.check_leet(distributions.read("leet.csv"), self.leet_sources)
+
     def test_cpa_rejects_wrong_subject_with_same_group_count(self):
         for year, original, replacement in [
             ("2024", "상법", "기업법"), ("2025", "기업법", "상법"),
